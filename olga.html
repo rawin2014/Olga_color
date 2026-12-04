@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Olga智能調色系統</title>
+  <style>
+    :root {
+      --bg: #F6F3EE;
+      --surface: #FFFFFF;
+      --surface-2: #F2EDE5;
+      --surface-3: #E8E0D4;
+      --border: rgba(44, 36, 28, 0.085);
+      --border-strong: rgba(44, 36, 28, 0.16);
+      --text: #1F1B18;
+      --muted: #7C7268;
+      --accent: #9A744F;
+      --accent-dark: #7D5B3B;
+      --accent-soft: rgba(154, 116, 79, 0.13);
+      --success: #2E6F56;
+      --warn: #A86820;
+      --danger: #9E3B42;
+      --shadow: 0 6px 24px rgba(45, 36, 28, 0.045);
+      --radius: 18px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "Hiragino Sans CNS", "Microsoft JhengHei", sans-serif;
+      --font-serif: "Georgia", "Songti TC", "Noto Serif TC", "PMingLiU", serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 48px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 4px 2px 6px;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+    .brand-sub { font-size: 12px; color: var(--muted); letter-spacing: 0.02em; margin-top: 2px; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      background: var(--text);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(31, 27, 24, 0.18);
+    }
+    .view { display: none; flex-direction: column; gap: 14px; }
+    .view.active { display: flex; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(31, 27, 24, 0.1);
+    }
+
+    .timer-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .timer-display {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 5px 12px;
+      border-radius: 999px;
+      min-width: 68px;
+      text-align: center;
+    }
+    .timer-display.done { background: rgba(46, 111, 86, 0.14); color: var(--success); }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .mini-btn:hover { background: var(--surface-3); }
+    .mini-btn.active { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+    .mini-btn.warn { background: rgba(168, 104, 32, 0.1); color: var(--warn); border-color: rgba(168, 104, 32, 0.28); }
+
+    /* Silky Hair Swatch Banner */
+    .swatch-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 16px 18px;
+    }
+    .swatch-box {
+      width: 108px;
+      height: 68px;
+      border-radius: 14px;
+      border: 1px solid rgba(31, 27, 24, 0.12);
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(31, 27, 24, 0.12), inset 0 1px 0 rgba(255,255,255,0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .swatch-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        118deg,
+        rgba(0,0,0,0.22) 0%,
+        rgba(255,255,255,0.06) 28%,
+        rgba(255,255,255,0.42) 48%,
+        rgba(255,255,255,0.08) 64%,
+        rgba(0,0,0,0.28) 100%
+      );
+    }
+    .swatch-info { flex: 1; min-width: 180px; }
+    .swatch-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      color: var(--text);
+    }
+    .swatch-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .swatch-tri { display: flex; gap: 6px; align-items: center; }
+    .swatch-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid rgba(31, 27, 24, 0.14);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.55);
+      box-shadow: inset 0 1px 2px rgba(255,255,255,0.28);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid > :first-child { grid-column: 1 / -1; }
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stage-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .stage-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .split-bar {
+      display: flex;
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      gap: 2px;
+      margin-bottom: 14px;
+      background: var(--surface-2);
+    }
+    .split-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    /* Editorial Capsule Table (No harsh gridlines) */
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 6px;
+      font-size: 14px;
+    }
+    th {
+      text-align: left;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 2px 10px 4px;
+      letter-spacing: 0.03em;
+    }
+    tbody tr {
+      background: var(--surface-2);
+      transition: background 0.15s ease;
+    }
+    tbody tr:hover { background: var(--surface-3); }
+    td {
+      padding: 10px 10px;
+      vertical-align: middle;
+      color: var(--text);
+    }
+    tbody tr td:first-child { border-radius: 12px 0 0 12px; }
+    tbody tr td:last-child { border-radius: 0 12px 12px 0; }
+
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: 0.02em;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; font-size: 15px; }
+    .cum-sub { display: block; font-size: 11px; color: var(--accent-dark); font-weight: 600; margin-top: 1px; }
+
+    .rescue-panel {
+      display: none;
+      margin-bottom: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #FDF7EC;
+      border: 1px solid rgba(168, 104, 32, 0.25);
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .rescue-panel.open { display: flex; }
+    .rescue-input {
+      width: 82px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .rescue-select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .situation-banner {
+      margin-bottom: 12px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(154, 116, 79, 0.24);
+      font-size: 12px;
+      color: #5C432B;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .step1-card {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #FDF6EC;
+      border: 1px solid rgba(168, 104, 32, 0.26);
+      font-size: 13px;
+      color: #4A3724;
+      line-height: 1.55;
+    }
+    .step1-title { font-weight: 700; color: var(--warn); margin-bottom: 4px; font-size: 14px; }
+
+    .note-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      font-size: 13px;
+      color: #4A433C;
+      line-height: 1.55;
+    }
+    .warn-box {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #FDF6EC;
+      border: 1px solid rgba(168, 104, 32, 0.3);
+      font-size: 12px;
+      color: #7A4B16;
+      font-weight: 600;
+    }
+    .danger-box {
+      margin-bottom: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #FDF2F2;
+      border: 1px solid rgba(158, 59, 66, 0.3);
+      font-size: 12px;
+      color: #7D262C;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+
+    .zone-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 640px) { .zone-grid { grid-template-columns: 1fr; } }
+    .zone-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+      gap: 16px 20px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .field-label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+    .field-val {
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); background: var(--surface); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 6px; cursor: pointer; }
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip-btn:hover { background: var(--surface-2); }
+    .chip-btn.active { background: var(--text); border-color: var(--text); color: #FFFFFF; }
+
+    .quad-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 520px) { .quad-grid { grid-template-columns: 1fr; } }
+    .quad-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .quad-title { font-size: 12px; color: var(--accent-dark); font-weight: 700; margin-bottom: 4px; }
+    .quad-body { font-size: 13px; color: var(--text); font-weight: 600; }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .preset-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .preset-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .preset-name { font-family: var(--font-serif); font-size: 15px; font-weight: 700; color: var(--text); }
+    .preset-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .preset-formula { font-size: 12px; color: #3D3630; font-weight: 500; line-height: 1.5; }
+    .preset-note { font-size: 12px; color: var(--muted); }
+    .btn-apply {
+      margin-top: 4px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .btn-apply:hover { background: var(--text); color: #FFFFFF; border-color: var(--text); }
+    .btn-primary {
+      border: none;
+      background: var(--text);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
+    .btn-danger {
+      border: 1px solid rgba(158, 59, 66, 0.3);
+      background: #FDF2F2;
+      color: var(--danger);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .client-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
+    @media (max-width: 560px) { .client-form { grid-template-columns: 1fr; } }
+    .client-item {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .tube-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+    .tube-item:last-child { border-bottom: none; }
+    .tube-desc { font-size: 13px; color: #4A433C; }
+    .tube-title { font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: #FFFFFF;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(31, 27, 24, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <div class="brand-title">Olga智能調色系統</div>
+        <div class="brand-sub">49 款商業・奶茶・漂後色號 ＋ 自由創色 Lab · 依官方 3–9 度實測比例校準</div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="mixer">調色計算機</button>
+        <button type="button" class="tab-btn" data-tab="lab">自由創色 Lab</button>
+        <button type="button" class="tab-btn" data-tab="official">官方色庫</button>
+        <button type="button" class="tab-btn" data-tab="clients">熟客紀錄</button>
+        <button type="button" class="tab-btn" data-tab="guide">9支色母速查</button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: MIXER -->
+    <div id="view-mixer" class="view active">
+      <div class="card top-bar">
+        <div class="seg-group" role="group" aria-label="單碗或兩段色模式">
+          <button type="button" class="seg-btn active" id="mode-single">單碗全頭</button>
+          <button type="button" class="seg-btn" id="mode-dual">兩段色 (髮根＋髮尾)</button>
+        </div>
+        <div class="timer-bar">
+          <span class="timer-display" id="timer-display">20:00</span>
+          <button type="button" class="mini-btn" data-tset="15">15分</button>
+          <button type="button" class="mini-btn" data-tset="20">20分</button>
+          <button type="button" class="mini-btn" data-tset="35">35分</button>
+          <button type="button" class="mini-btn active" id="timer-toggle">開始</button>
+          <button type="button" class="mini-btn" id="timer-reset">重設</button>
+        </div>
+      </div>
+
+      <div class="card swatch-card">
+        <div class="swatch-box" id="swatch-main"><div class="swatch-sheen"></div></div>
+        <div class="swatch-info">
+          <div class="swatch-title">
+            <span id="swatch-name">霧感棕色</span>
+            <span class="zone-badge" id="swatch-level">目標 5 度</span>
+          </div>
+          <div class="swatch-sub" id="swatch-desc">模擬室內至日光出鏡色感（右方為 5 / 7 / 9 度參考）</div>
+        </div>
+        <div class="swatch-tri" title="5度 / 7度 / 9度 底色參考">
+          <div class="swatch-dot" id="sw-5">5</div>
+          <div class="swatch-dot" id="sw-7">7</div>
+          <div class="swatch-dot" id="sw-9">9</div>
+        </div>
+      </div>
+
+      <div id="single-output">
+        <div class="kpi-grid" style="margin-bottom: 12px;">
+          <div class="card">
+            <div class="kpi-label">建議雙氧奶 (1:1)</div>
+            <div class="kpi-val" id="out-ox">9% · 60.0g</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">操作路徑</div>
+            <div class="kpi-val" id="out-path">提淺上色</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">活性菁華 (10%)</div>
+            <div class="kpi-val" id="out-essence">12.0g</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="situation-banner" id="out-situation">【適用情況】3度原生髮 · 一步直染</div>
+          <div class="danger-box hidden" id="out-bleach-warn"></div>
+          <div class="step1-card hidden" id="out-step1">
+            <div class="step1-title" id="out-step1-title">第一步：9F 免漂退淺打底（3–4度 → 7–7.5度）</div>
+            <div id="out-step1-body"></div>
+          </div>
+          <div class="stage-top">
+            <div class="stage-title" id="formula-title">電子秤直落配方（總膏量 60g）</div>
+            <div class="stage-actions">
+              <button type="button" class="mini-btn" id="btn-cum">累計模式：關</button>
+              <button type="button" class="mini-btn warn" id="btn-rescue-toggle">倒多咗救援</button>
+              <button type="button" class="mini-btn" id="btn-copy">複製配方</button>
+            </div>
+          </div>
+
+          <div class="rescue-panel" id="rescue-panel">
+            <span style="font-size:12px; color:#9A5B13; font-weight:600;">失手倒多咗？揀返色號同實倒克數：</span>
+            <select id="rescue-tube" class="rescue-select"></select>
+            <input id="rescue-val" class="rescue-input" type="number" step="0.5" min="0.5" placeholder="實倒g">
+            <button type="button" class="mini-btn active" id="btn-rescue-apply">等比放大全碗</button>
+            <button type="button" class="mini-btn" id="btn-rescue-reset">恢復原重</button>
+          </div>
+
+          <div class="split-bar" id="split-bar"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>色號</th>
+                <th>角色定位</th>
+                <th style="text-align:right;">比例</th>
+                <th style="text-align:right;" id="th-grams">單獨克數</th>
+              </tr>
+            </thead>
+            <tbody id="formula-body"></tbody>
+          </table>
+          <div class="note-box" id="out-note"></div>
+        </div>
+      </div>
+
+      <div id="dual-output" class="hidden">
+        <div class="zone-grid">
+          <div class="card">
+            <div class="stage-top">
+              <div>
+                <span class="zone-badge">A 碗 · 髮根新生區</span>
+                <div class="stage-title" id="dual-a-meta" style="margin-top:4px;">3度 → 5度 · 9% 40g</div>
+              </div>
+              <button type="button" class="mini-btn" id="btn-copy-a">複製A碗</button>
+            </div>
+            <table>
+              <thead><tr><th>色號</th><th>定位</th><th style="text-align:right;">克數</th></tr></thead>
+              <tbody id="dual-a-body"></tbody>
+            </table>
+            <div class="note-box" id="dual-a-note"></div>
+          </div>
+
+          <div class="card">
+            <div class="stage-top">
+              <div>
+                <span class="zone-badge" style="background:rgba(46,111,86,0.12); color:#2E6F56;">B 碗 · 髮中至髮尾</span>
+                <div class="stage-title" id="dual-b-meta" style="margin-top:4px;">7度 → 5度 · 3% 60g</div>
+              </div>
+              <button type="button" class="mini-btn" id="btn-copy-b">複製B碗</button>
+            </div>
+            <table>
+              <thead><tr><th>色號</th><th>定位</th><th style="text-align:right;">克數</th></tr></thead>
+              <tbody id="dual-b-body"></tbody>
+            </table>
+            <div class="note-box" id="dual-b-note"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card controls">
+        <div class="field">
+          <label class="field-label" for="in-tone">目標商業與漂後色號（49款）</label>
+          <select id="in-tone">
+            <optgroup label="【奶茶專門系列】全底色條件覆蓋（6大類）">
+              <option value="mt_roasted">奶茶｜重烘奶茶 / 奶茶深棕 (5.5–6度 · 免漂/白髮)</option>
+              <option value="mt_caramel">奶茶｜焦糖奶茶 / 楓糖奶茶 (6.5–7.5度 · 顯白暖調)</option>
+              <option value="mt_smoky">奶茶｜煙燻奶茶灰 / 燕麥灰 (7.5–8.5度 · 冷霧氣質)</option>
+              <option value="mt_peach_rose">奶茶｜蜜桃粉奶茶 / 烏龍粉 (8–9度 · 甜美顯白)</option>
+              <option value="mt_lavender_latte">奶茶｜薰衣草拿鐵米棕 / 微紫奶茶 (7.5–8度 · 珍珠柔霧)</option>
+              <option value="mt_cream_plat">奶茶｜奶霜白金奶茶 (9.5–10度 · 漂2次極淺)</option>
+            </optgroup>
+            <optgroup label="【漂後專用】7–7.5度 輕漂 / 褪色底（5款）">
+              <option value="b7_amber_tea">7度・琥珀茶棕 (Amber Tea Brown)</option>
+              <option value="b7_latte_beige">7度・拿鐵米色 (Latte Beige)</option>
+              <option value="b7_cool_honey">7度・冷調蜂蜜金 (Cool Honey Blonde)</option>
+              <option value="b7_smoky_berry">7度・煙燻莓果棕 (Smoky Berry Brown)</option>
+              <option value="b7_linen_ash">7度・亞麻青灰 (Linen Ash Green)</option>
+            </optgroup>
+            <optgroup label="【漂後專用】8–8.5度 漂1次金黃底（5款）">
+              <option value="b8_oat_milktea">8度・燕麥奶茶 (Oat Milk Tea)</option>
+              <option value="b8_smoky_denim">8度・煙燻牛仔藍 (Smoky Denim Blue)</option>
+              <option value="b8_dusty_rose">8度・乾燥玫瑰粉 (Dusty Rose Pink)</option>
+              <option value="b8_cold_cedar">8度・冷杉木霧棕 (Cold Cedar Brown)</option>
+              <option value="b8_misty_silver">8度・霧感銀灰 (Misty Silver Grey)</option>
+            </optgroup>
+            <optgroup label="【漂後專用】9–10度 漂2次極淺底（6款）">
+              <option value="b9_plat_milktea">9度・白金奶茶 (Platinum Milk Tea)</option>
+              <option value="b9_seasalt_blue">9度・海鹽冰河藍 (Sea Salt Ice Blue)</option>
+              <option value="b9_sheer_sakura">9度・透明櫻花粉 (Sheer Sakura Pink)</option>
+              <option value="b9_lilac_lav">9度・丁香薰衣草 (Lilac Lavender)</option>
+              <option value="b9_mint_plat">9度・薄荷白金 (Mint Platinum)</option>
+              <option value="b9_optical_silver">9度・光學銀灰 (Optical Silver)</option>
+            </optgroup>
+            <optgroup label="走量王道 · 日韓茶棕 / 米金系">
+              <option value="mist_brown" selected>霧感棕色 (Misty Brown)</option>
+              <option value="dark_tea">黑茶色 / 焙茶黑 (Dark Tea)</option>
+              <option value="mocha_choc">摩卡朱古力 / 粉末咖啡 (Mocha)</option>
+              <option value="caramel_chestnut">焦糖栗子棕 (Caramel Chestnut)</option>
+              <option value="milk_tea">麻奶 / 奶茶米棕 (Milk Tea)</option>
+              <option value="light_milktea">淺奶茶金 (9度 3%2C/97%8T)</option>
+              <option value="sand_beige">砂金米棕 / 橄欖米色 (Sand Beige)</option>
+              <option value="cocoa_cover">可可自然棕 (Cocoa Brown)</option>
+            </optgroup>
+            <optgroup label="高冷霧感 · 灰銀 / 藍黑 / 9度白金系">
+              <option value="strong_ash">極致冷灰霧感 (Strong Ash)</option>
+              <option value="titanium">鈦灰 / 灰銀 (Titanium / Silver)</option>
+              <option value="blue_black">霧感藍黑 (Blue-Black)</option>
+              <option value="denim_blue">丹寧霧藍 / 煙灰藍 (Denim Blue)</option>
+              <option value="glacier_blue">冰河藍 (9度 3%4B/97%8T)</option>
+              <option value="optical_white">光學白 / 芭比白金 (9度 3%1H/97%8T)</option>
+              <option value="pearl_platinum">珍珠白金矯色 (Pearl Platinum)</option>
+            </optgroup>
+            <optgroup label="質感青調 · 亞麻 / 墨綠 / 薄荷系">
+              <option value="tea_olive">茶軍灰 / 亞麻悶青 (Tea Olive)</option>
+              <option value="forest_green">森林墨綠 (Forest Green)</option>
+              <option value="mint_beige">薄荷米棕 (Mint Beige)</option>
+            </optgroup>
+            <optgroup label="顯白暖粉 · 貝殼粉 / 酒紅 / 磚橘 / 紫系">
+              <option value="shell_pink">貝殼粉 / 櫻花粉 (9度 3%6R/97%8T)</option>
+              <option value="sakura_pink">玫瑰粉棕 (Sakura Pink Brown)</option>
+              <option value="viva_magenta">萬歲洋紅 (Viva Magenta)</option>
+              <option value="cranberry_wine">蔓越莓酒紅 (Cranberry Wine)</option>
+              <option value="soft_brick">柔霧磚橘 (8度 20%2C/78%8T/2%6R)</option>
+              <option value="dirty_apricot">西柚髒橘 (Dirty Apricot)</option>
+              <option value="lavender">蜜薰紫 / 薰衣草灰 (Lavender)</option>
+              <option value="orchid">瑰蘭紫紅 (Orchid Berry)</option>
+              <option value="copper_plum">赤銅玫瑰 (Terracotta Rose)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="in-route">操作方式（決定免漂／兩步／漂後）</label>
+          <select id="in-route">
+            <option value="one_step" selected>一步直染（免漂日常 · 3–4度最高拉至6度）</option>
+            <option value="two_step_9f">9F 兩步免漂法（先退至7.5度再上色 · 較透亮）</option>
+            <option value="bleached">漂後上色（已漂至8–10度底 · 3%雙氧）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="in-condition">髮質 / 底色殘留</label>
+          <select id="in-condition">
+            <option value="normal" selected>一般髮質 · 自動對沖</option>
+            <option value="coarse">粗硬抗拒髮 (雙氧升一階)</option>
+            <option value="fine">細軟易上色 (雙氧較溫和)</option>
+            <option value="red_orange">明顯偏紅橙底 (加強藍綠)</option>
+            <option value="yellow">明顯偏黃底 (加強5P紫)</option>
+            <option value="porous">極受損多孔 / 漂過返黃 (壓深需微回填)</option>
+          </select>
+        </div>
+
+        <div class="field" id="wrap-single-base">
+          <div class="field-row">
+            <span class="field-label">現有底色</span>
+            <span class="field-val" id="val-base">3度</span>
+          </div>
+          <input id="in-base" type="range" min="2" max="10" step="1" value="3">
+        </div>
+
+        <div class="field hidden" id="wrap-dual-root">
+          <div class="field-row">
+            <span class="field-label">髮根新生底色 (A碗)</span>
+            <span class="field-val" id="val-root-base">3度</span>
+          </div>
+          <input id="in-root-base" type="range" min="2" max="10" step="1" value="3">
+        </div>
+        <div class="field hidden" id="wrap-dual-ends">
+          <div class="field-row">
+            <span class="field-label">髮中尾底色 (B碗)</span>
+            <span class="field-val" id="val-ends-base">7度</span>
+          </div>
+          <input id="in-ends-base" type="range" min="2" max="10" step="1" value="7">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label">目標度數</span>
+            <span class="field-val" id="val-target">5度</span>
+          </div>
+          <input id="in-target" type="range" min="3" max="10" step="1" value="5">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label">白髮比例</span>
+            <span class="field-val" id="val-white">0%</span>
+          </div>
+          <input id="in-white" type="range" min="0" max="100" step="10" value="0">
+        </div>
+
+        <div class="field" id="wrap-single-grams">
+          <div class="field-row">
+            <span class="field-label">總染膏用量 (不含雙氧)</span>
+            <span class="field-val" id="val-grams">60g</span>
+          </div>
+          <input id="in-grams" type="range" min="30" max="200" step="10" value="60">
+          <div class="chip-row" style="margin-top:4px;">
+            <button type="button" class="chip-btn" data-gset="40">40g</button>
+            <button type="button" class="chip-btn active" data-gset="60">60g</button>
+            <button type="button" class="chip-btn" data-gset="80">80g</button>
+            <button type="button" class="chip-btn" data-gset="100">100g</button>
+            <button type="button" class="chip-btn" data-gset="150">150g</button>
+          </div>
+        </div>
+
+        <div class="field hidden" id="wrap-dual-grams">
+          <div class="field-row">
+            <span class="field-label">A碗(根) / B碗(尾) 膏量</span>
+            <span class="field-val" id="val-dual-grams">40g / 60g</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <input id="in-root-grams" type="range" min="20" max="120" step="10" value="40">
+            <input id="in-ends-grams" type="range" min="20" max="150" step="10" value="60">
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="in-essence">護髮模式（活性菁華）</label>
+          <select id="in-essence">
+            <option value="medical" selected>醫學染 / 質感染（加染膏+雙氧總量 10%）</option>
+            <option value="healthy">健康染（無須添加 0g）</option>
+          </select>
+        </div>
+
+        <div class="field" style="grid-column: 1 / -1;">
+          <span class="field-label">一鍵微調（可複選疊加）</span>
+          <div class="chip-row">
+            <button type="button" class="chip-btn" id="tweak-cool">再冷霧啲 (4B+ / 3G+)</button>
+            <button type="button" class="chip-btn" id="tweak-sheer">再透淺啲 (8T+)</button>
+            <button type="button" class="chip-btn" id="tweak-antigreen">防偏綠 (微補 6R/5P)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 2: FREEFORM CREATOR LAB -->
+    <div id="view-lab" class="view">
+      <div class="card">
+        <div class="stage-top">
+          <div>
+            <div class="stage-title">Esaki 自由創色引擎（基底 ＋ 微量調色母）</div>
+            <div class="brand-sub">依官方 3–9 度實測規則自由組合，創作任何客製髮色</div>
+          </div>
+          <div class="stage-actions">
+            <button type="button" class="mini-btn" id="btn-lab-copy">複製創色配方</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom: 12px;">
+          <div class="card" style="background:var(--surface-2);">
+            <div class="kpi-label">官方建議雙氧</div>
+            <div class="kpi-val" id="lab-ox">3% · 100g</div>
+          </div>
+          <div class="card" style="background:var(--surface-2);">
+            <div class="kpi-label">官方安全調色上限</div>
+            <div class="kpi-val" id="lab-cap">3g / 100g</div>
+          </div>
+          <div class="card" style="background:var(--surface-2);">
+            <div class="kpi-label">活性菁華 (10%)</div>
+            <div class="kpi-val" id="lab-ess">20.0g</div>
+          </div>
+        </div>
+
+        <div class="split-bar" id="lab-bar"></div>
+        <table>
+          <thead>
+            <tr>
+              <th>色號</th>
+              <th>創色角色</th>
+              <th style="text-align:right;">佔比</th>
+              <th style="text-align:right;">克數</th>
+            </tr>
+          </thead>
+          <tbody id="lab-body"></tbody>
+        </table>
+        <div class="note-box" id="lab-note"></div>
+        <div class="warn-box hidden" id="lab-warn"></div>
+      </div>
+
+      <div class="card controls">
+        <div class="field">
+          <label class="field-label" for="lab-level">1. 選擇現有底色度數（官方分級）</label>
+          <select id="lab-level">
+            <option value="3">3度原生底（雙氧 9% / 12%）</option>
+            <option value="4">4度底色（雙氧 9%）</option>
+            <option value="5">5度底色（雙氧 6%）</option>
+            <option value="67">6–7度底色（雙氧 6%）</option>
+            <option value="8">8度漂後底（雙氧 3%）</option>
+            <option value="9" selected>9度極淺漂底（雙氧 3%）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="lab-base">2. 選擇該度數官方基底</label>
+          <select id="lab-base"></select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="lab-toner1">3. 主調色母（決定色相）</label>
+          <select id="lab-toner1">
+            <option value="4B" selected>4B 藍（冰藍 / 冷灰 / 壓橙）</option>
+            <option value="5P">5P 紫（薰衣草 / 壓黃 / 莓紫）</option>
+            <option value="6R">6R 紅（貝殼粉 / 酒紅 / 玫瑰）</option>
+            <option value="7Y">7Y 黃（亞麻金 / 搭藍出綠）</option>
+            <option value="1H">1H 黑（光學銀白 / 壓深炭灰）</option>
+            <option value="2C">2C 咖啡（淺奶茶金 / 暖褐底）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="lab-toner2">4. 副調色母（選填 · 混出二次色）</label>
+          <select id="lab-toner2">
+            <option value="NONE" selected>無（純單色調色）</option>
+            <option value="4B">＋ 4B 藍（加冷度 / 搭黃變綠）</option>
+            <option value="5P">＋ 5P 紫（加紫調 / 去黃防綠）</option>
+            <option value="6R">＋ 6R 紅（搭藍變紫 / 搭黃變橘）</option>
+            <option value="7Y">＋ 7Y 黃（搭藍變綠 / 搭紅變橘）</option>
+            <option value="1H">＋ 1H 黑（壓深 0.5–1 度）</option>
+            <option value="2C">＋ 2C 咖啡（增加柔和暖棕感）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label">5. 主調色濃度（每 100g 基底）</span>
+            <span class="field-val" id="val-lab-t1">3.0 g</span>
+          </div>
+          <input id="lab-t1-pct" type="range" min="1" max="15" step="0.5" value="3">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <span class="field-label">6. 副調色濃度（每 100g 基底）</span>
+            <span class="field-val" id="val-lab-t2">0.0 g</span>
+          </div>
+          <input id="lab-t2-pct" type="range" min="0" max="10" step="0.5" value="0">
+        </div>
+
+        <div class="field" style="grid-column: 1 / -1;">
+          <div class="field-row">
+            <span class="field-label">總染膏用量 (不含雙氧)</span>
+            <span class="field-val" id="val-lab-grams">100g</span>
+          </div>
+          <input id="lab-grams" type="range" min="40" max="200" step="10" value="100">
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 3: OFFICIAL PRESETS -->
+    <div id="view-official" class="view">
+      <div class="preset-grid" id="official-grid"></div>
+    </div>
+
+    <!-- VIEW 4: CLIENT LOG -->
+    <div id="view-clients" class="view">
+      <div class="card">
+        <div class="stage-title" style="margin-bottom:10px;">儲存當前配方至熟客簿（本機離線保存）</div>
+        <div class="client-form">
+          <input type="text" id="client-name" placeholder="客人稱呼 / 電話（例：Amy 9123xxxx）">
+          <input type="text" id="client-memo" placeholder="備註（例：偏好再冷啲、髮尾受損）">
+          <button type="button" class="btn-primary" id="btn-save-client">儲存當前配方</button>
+        </div>
+      </div>
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="stage-top" style="margin-bottom:0;">
+          <div class="stage-title">已儲存熟客配方</div>
+          <input type="text" id="client-search" placeholder="搜尋客人..." style="max-width:190px; padding:6px 10px; font-size:13px;">
+        </div>
+        <div id="client-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: GUIDE -->
+    <div id="view-guide" class="view">
+      <div class="card">
+        <div class="stage-title" style="margin-bottom:10px;">Esaki 官方九色四大象限分工</div>
+        <div class="quad-grid">
+          <div class="quad-box">
+            <div class="quad-title">明度最高（3度基底 / 提淺）</div>
+            <div class="quad-body">7Y（褐黃基底）、9F（棕黃基底 / 退色）</div>
+          </div>
+          <div class="quad-box">
+            <div class="quad-title">基底首選（4–8度主骨幹）</div>
+            <div class="quad-body">2C（飽滿褐）、3G（微霧棕／冷灰）</div>
+          </div>
+          <div class="quad-box">
+            <div class="quad-title">色彩調和（純色母 · 比例愈高明度愈低）</div>
+            <div class="quad-body">4B（藍）、5P（紫）、6R（紅）</div>
+          </div>
+          <div class="quad-box">
+            <div class="quad-title">明暗調和（壓深 / 降低進色量）</div>
+            <div class="quad-body">1H（壓深黑）、8T（9度基底 / 透明稀釋）</div>
+          </div>
+        </div>
+        <div id="guide-list"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast">已完成</div>
+
+  <script>
+    const TUBES = {
+      '1H': { name: '黑（明暗調和 / 蓋白髮）', color: '#2C2A29', role: '9度 3%1H+97%8T 可做光學銀白；霧色壓深 2–5.5g；蓋白髮 17–40g。' },
+      '2C': { name: '咖啡（飽滿褐基底）', color: '#7A4E32', role: '4–7度飽滿褐首選；8度需配 80% 8T（20g 2C + 80g 8T）；9度 3%2C+97%8T 出淺奶茶金。' },
+      '3G': { name: '灰（微霧棕／冷灰基底）', color: '#6B6E70', role: '4–8度霧感首選；8度直接 100g 作基底；9度配 30% 8T（70g 3G + 30g 8T）。' },
+      '4B': { name: '藍（色彩調和 · 極濃）', color: '#2D4A73', role: '3度配 9F/7Y 用 5–6%；8度配 3G 只用 2%；9度 3%4B+97%8T 直接出冰河藍。' },
+      '5P': { name: '紫（色彩調和 · 壓黃）', color: '#6B4E7A', role: '4–5度用 2–4%；6–7度配 2C 可到 9%；9度 3%5P+97%8T 出柔和丁香紫。' },
+      '6R': { name: '紅（色彩調和 · 極濃）', color: '#9E3B42', role: '8度 20%2C+78%8T+2%6R 出柔霧磚橘；9度 3%6R+97%8T 直接出貝殼粉／櫻花粉。' },
+      '7Y': { name: '黃（明度最高 · 褐黃基底）', color: '#B88B32', role: '3度可直接作 95% 褐黃基底配 5% 4B/5P/6R；與 4B 調亞麻綠（3:5）或 6度茶色蓋白髮。' },
+      '8T': { name: '透明色（降低進色量 / 9度基底）', color: '#4F7A73', role: '8度配 2C 用 75–80%；9度配 3G 用 30%，配純色母單獨上色用 97%！' },
+      '9F': { name: '退色膏（明度最高 · 棕黃基底）', color: '#B57A45', role: '3度可直接作 95% 棕黃基底配 5% 色母；跨 3 度提淺固定加 17.5g 配 12% 雙氧。' }
+    };
+
+    const UNDERLYING_PIGMENT = {
+      1: { pig: '藍', counter: '橙（6R+7Y）' },
+      2: { pig: '藍紫', counter: '黃橙（7Y+微6R）' },
+      3: { pig: '紫', counter: '黃（7Y）' },
+      4: { pig: '紫紅', counter: '黃綠（7Y為主+微4B）' },
+      5: { pig: '紅', counter: '正綠（4B+7Y平衡）' },
+      6: { pig: '紅橙', counter: '藍綠（4B為主+少7Y）' },
+      7: { pig: '橙', counter: '正藍（純4B）' },
+      8: { pig: '橙黃', counter: '藍紫（4B+5P並重）' },
+      9: { pig: '黃', counter: '正紫（純5P）' },
+      10: { pig: '淡黃', counter: '極微紫（微量5P）' }
+    };
+
+    const TONE_FAMILY = {
+      mist_brown: 'cool_ash', dark_tea: 'cool_ash', strong_ash: 'cool_ash',
+      titanium: 'cool_ash', blue_black: 'cool_ash', denim_blue: 'cool_ash',
+      tea_olive: 'olive_green', forest_green: 'olive_green', mint_beige: 'olive_green',
+      mocha_choc: 'warm_red_orange', caramel_chestnut: 'warm_red_orange', cocoa_cover: 'warm_red_orange',
+      viva_magenta: 'warm_red_orange', cranberry_wine: 'warm_red_orange',
+      soft_brick: 'warm_red_orange', dirty_apricot: 'warm_red_orange',
+      sakura_pink: 'pink_violet', lavender: 'pink_violet', orchid: 'pink_violet', copper_plum: 'pink_violet',
+      milk_tea: 'milk_tea', sand_beige: 'milk_tea', mt_roasted: 'milk_tea',
+      mt_caramel: 'milk_tea', mt_smoky: 'milk_tea', mt_peach_rose: 'milk_tea', mt_lavender_latte: 'milk_tea'
+    };
+
+    const TONE_SWATCHES = {
+      mist_brown:       { label: '霧感棕色',       c5: '#52463d', c7: '#8b7e70', c9: '#b8aea2' },
+      dark_tea:         { label: '黑茶色 / 焙茶黑', c5: '#2d2825', c7: '#4a433d', c9: '#756c63' },
+      mocha_choc:       { label: '摩卡朱古力',     c5: '#442f26', c7: '#6b4c3d', c9: '#967463' },
+      caramel_chestnut: { label: '焦糖栗子棕',     c5: '#5f3b26', c7: '#9c6644', c9: '#c9936b' },
+      milk_tea:         { label: '麻奶 / 奶茶米棕', c5: '#5b483a', c7: '#a6977d', c9: '#c9bfb3' },
+      light_milktea:    { label: '淺奶茶金',       c5: '#6e5c4a', c7: '#b5a288', c9: '#dfd3bc' },
+      sand_beige:       { label: '砂金米棕',       c5: '#695843', c7: '#b8a582', c9: '#dcd0b4' },
+      cocoa_cover:      { label: '可可自然棕',     c5: '#4d3a2f', c7: '#7a5f4f', c9: '#a88c7b' },
+      strong_ash:       { label: '極致冷灰霧感',   c5: '#3d3e42', c7: '#6d7078', c9: '#9ea6b5' },
+      titanium:         { label: '鈦灰 / 灰銀',    c5: '#4b4947', c7: '#6f6e72', c9: '#9ea8b8' },
+      blue_black:       { label: '霧感藍黑',       c5: '#1d2433', c7: '#354563', c9: '#59719c' },
+      denim_blue:       { label: '丹寧霧藍',       c5: '#2c3b52', c7: '#4a6285', c9: '#7d98bf' },
+      glacier_blue:     { label: '冰河藍',         c5: '#3a4c5e', c7: '#6a8ba8', c9: '#95bcd4' },
+      optical_white:    { label: '光學白 / 芭比白金', c5: '#5a5c61', c7: '#8f939c', c9: '#cfd4dc' },
+      pearl_platinum:   { label: '珍珠白金矯色',   c5: '#6e665c', c7: '#b5ab9e', c9: '#e5e1da' },
+      tea_olive:        { label: '茶軍灰 / 悶青',  c5: '#564c38', c7: '#8f8b5e', c9: '#bfc29f' },
+      forest_green:     { label: '森林墨綠',       c5: '#24362c', c7: '#3e5e4b', c9: '#698f76' },
+      mint_beige:       { label: '薄荷米棕',       c5: '#555c4d', c7: '#8f9c82', c9: '#c2cfb8' },
+      shell_pink:       { label: '貝殼粉 / 櫻花粉', c5: '#754856', c7: '#bf7c94', c9: '#f07eb0' },
+      sakura_pink:      { label: '玫瑰粉棕',       c5: '#634347', c7: '#a6767d', c9: '#d9aeb7' },
+      viva_magenta:     { label: '萬歲洋紅',       c5: '#5e1f34', c7: '#9c2d52', c9: '#cc4b78' },
+      cranberry_wine:   { label: '蔓越莓酒紅',     c5: '#5c232d', c7: '#8f3444', c9: '#bd576a' },
+      soft_brick:       { label: '柔霧磚橘',       c5: '#703d32', c7: '#b86858', c9: '#d67872' },
+      dirty_apricot:    { label: '西柚髒橘',       c5: '#7a4427', c7: '#bf6c3b', c9: '#e39462' },
+      lavender:         { label: '蜜薰紫 / 紫灰',  c5: '#524249', c7: '#7d687d', c9: '#a896b3' },
+      orchid:           { label: '瑰蘭紫紅',       c5: '#542c3d', c7: '#8a4c60', c9: '#a86cb3' },
+      copper_plum:      { label: '赤銅玫瑰',       c5: '#5e3533', c7: '#874c4d', c9: '#8f607d' },
+      b7_amber_tea:     { label: '7度・琥珀茶棕',  c5: '#5e4430', c7: '#9c7856', c9: '#c7a987' },
+      b7_latte_beige:   { label: '7度・拿鐵米色',  c5: '#635345', c7: '#a89682', c9: '#d1c4b4' },
+      b7_cool_honey:    { label: '7度・冷調蜂蜜金', c5: '#705e3e', c7: '#bfa675', c9: '#e0cf9f' },
+      b7_smoky_berry:   { label: '7度・煙燻莓果棕', c5: '#59333d', c7: '#8f5262', c9: '#ba7d90' },
+      b7_linen_ash:     { label: '7度・亞麻青灰',  c5: '#525240', c7: '#8c9173', c9: '#bcc2a5' },
+      b8_oat_milktea:   { label: '8度・燕麥奶茶',  c5: '#695c4e', c7: '#b0a28f', c9: '#d9cfc1' },
+      b8_smoky_denim:   { label: '8度・煙燻牛仔藍', c5: '#2d3b4d', c7: '#4f6582', c9: '#7f98b8' },
+      b8_dusty_rose:    { label: '8度・乾燥玫瑰粉', c5: '#6e4951', c7: '#b07b87', c9: '#deb2be' },
+      b8_cold_cedar:    { label: '8度・冷杉木霧棕', c5: '#4d4843', c7: '#7d7770', c9: '#aba59d' },
+      b8_misty_silver:  { label: '8度・霧感銀灰',  c5: '#4f5157', c7: '#80848f', c9: '#b8bec9' },
+      b9_plat_milktea:  { label: '9度・白金奶茶',  c5: '#786e62', c7: '#bfb5a8', c9: '#e6dfd5' },
+      b9_seasalt_blue:  { label: '9度・海鹽冰河藍', c5: '#43586b', c7: '#7aa0bd', c9: '#a8cde6' },
+      b9_sheer_sakura:  { label: '9度・透明櫻花粉', c5: '#7d5060', c7: '#c7899f', c9: '#f2b8cf' },
+      b9_lilac_lav:     { label: '9度・丁香薰衣草', c5: '#5b4c6b', c7: '#9580ad', c9: '#cbbbe0' },
+      b9_mint_plat:     { label: '9度・薄荷白金',  c5: '#5c695b', c7: '#9eb09c', c9: '#d2e0cf' },
+      b9_optical_silver:{ label: '9度・光學銀灰',  c5: '#5c6066', c7: '#989da6', c9: '#d6dbe3' },
+      mt_roasted:       { label: '重烘奶茶 / 深棕', c5: '#4f3d32', c7: '#826a58', c9: '#b09884' },
+      mt_caramel:       { label: '焦糖 / 楓糖奶茶', c5: '#61422c', c7: '#a3754f', c9: '#cfa57c' },
+      mt_smoky:         { label: '煙燻奶茶灰',     c5: '#544a42', c7: '#8f867c', c9: '#bfb8ae' },
+      mt_peach_rose:    { label: '蜜桃粉奶茶',     c5: '#6e4c4f', c7: '#b58489', c9: '#e0b8be' },
+      mt_cream_plat:    { label: '奶霜白金奶茶',   c5: '#7a7066', c7: '#c4bab0', c9: '#ebe5dc' },
+      mt_lavender_latte:{ label: '薰衣草拿鐵米棕', c5: '#594b4a', c7: '#8f7d7b', c9: '#b8a8a7' }
+    };
+
+    const OFFICIAL_PRESETS = [
+      { name: '奶茶｜重烘奶茶 (免漂/白髮)', tag: '5.5–6度 · 日常耐看', tone: 'mt_roasted', route: 'one_step', base: 4, target: 6, white: 0, parts: { '3G': 42, '9F': 24, '2C': 16, '8T': 12, '4B': 3.5, '5P': 2.5 }, ox: '12% / 9%', note: '免漂一步直染重烘奶茶（若有白髮可切至計算機拉高白髮%自動轉無8T版）。' },
+      { name: '奶茶｜焦糖奶茶 (8度漂1次)', tag: '7.5–8度 · 黃肌顯白', tone: 'mt_caramel', route: 'bleached', base: 8, target: 8, white: 0, parts: { '8T': 64, '2C': 18, '3G': 10, '7Y': 4, '5P': 4 }, ox: '3%', note: '8度漂1次或9F兩步後上色，用5P壓濁留出乾淨暖焦糖。' },
+      { name: '奶茶｜煙燻奶茶灰 (8度漂1次)', tag: '8–8.5度 · 冷霧氣質', tone: 'mt_smoky', route: 'bleached', base: 8, target: 8, white: 0, parts: { '8T': 68, '3G': 18, '2C': 8, '5P': 4.5, '4B': 1.5 }, ox: '3%', note: '經典冷霧燕麥奶茶灰，褪色唔會變枯黃。' },
+      { name: '奶茶｜蜜桃粉奶茶 (8度底)', tag: '8–9度 · 甜美顯氣色', tone: 'mt_peach_rose', route: 'bleached', base: 8, target: 8, white: 0, parts: { '8T': 66, '3G': 16, '2C': 10, '5P': 4.5, '6R': 3.5 }, ox: '3%', note: '奶茶底融化微粉紅，溫柔顯白女團感。' },
+      { name: '奶茶｜薰衣草拿鐵米棕 (8.5–9度)', tag: '7.5–8度 · 珍珠微紫奶', tone: 'mt_lavender_latte', route: 'bleached', base: 9, target: 8, white: 0, parts: { '8T': 52, '3G': 34, '2C': 8, '5P': 4.5, '1H': 1.5 }, ox: '3%', note: '漂1次8.5–9度淡黃底專用，無4B防泛綠，呈現日系絲滑珍珠微紫奶茶光澤。' },
+      { name: '奶茶｜奶霜白金奶茶 (9.5度)', tag: '9.5–10度 · 漂2次專用', tone: 'mt_cream_plat', route: 'bleached', base: 9, target: 9, white: 0, parts: { '8T': 97.5, '2C': 1.5, '5P': 0.6, '3G': 0.4 }, ox: '3%', note: '極高8T配微量2C+5P+3G，停10–15分鐘見奶霜感即沖。' },
+      { name: '米灰 (霧色)', tag: '7度亞麻灰 / 9度冰藍灰', tone: 'milk_tea', base: 7, target: 8, white: 0, parts: { '1H': 2.5, '3G': 40, '4B': 2.5, '8T': 37.5, '9F': 17.5 }, ox: '6% / 9%', note: '5度出中性啡，7度出亞麻米灰，9度出冰霧藍灰。' },
+      { name: '灰銀 (霧色)', tag: '9度銀灰 / 7度鐵灰', tone: 'titanium', base: 9, target: 8, white: 0, parts: { '1H': 2, '3G': 94, '4B': 4 }, ox: '3%', note: '無 8T/9F 純上色配方，9度出實色銀灰。' },
+      { name: '蜜薰紫 (霧色)', tag: '9度薰衣草 / 7度梅紫', tone: 'lavender', base: 9, target: 8, white: 0, parts: { '1H': 3, '3G': 83.5, '4B': 2, '6R': 1.5, '9F': 10 }, ox: '3% / 6%', note: '用 4B 2g + 6R 1.5g 現場撞出冷薰衣草紫。' },
+      { name: '麻奶 (霧色)', tag: '7–9度奶茶米棕', tone: 'milk_tea', base: 7, target: 8, white: 0, parts: { '1H': 2.5, '2C': 6, '3G': 40, '8T': 31.5, '9F': 20 }, ox: '6% / 9%', note: '加 6g 2C 即由冷灰轉為暖感微紫褐奶茶。' },
+      { name: '茶軍灰 (霧色)', tag: '7度悶青 / 9度薄荷綠', tone: 'tea_olive', base: 5, target: 7, white: 0, parts: { '1H': 3.5, '3G': 25, '4B': 3, '7Y': 5, '8T': 22.5, '9F': 41 }, ox: '9%', note: '4B:7Y = 3:5 調綠，高比例 9F 輔助拉淺。' },
+      { name: '瑰蘭 (霧色)', tag: '9度蘭花紫 / 7度莓果', tone: 'orchid', base: 9, target: 8, white: 0, parts: { '3G': 40, '4B': 4, '5P': 10, '6R': 6, '8T': 20, '9F': 20 }, ox: '3% / 6%', note: '5P 10g 主導亮麗蘭紫紅調。' },
+      { name: '赤銅葵 (霧色)', tag: '7度乾燥玫瑰 / 9度紫梅', tone: 'copper_plum', base: 7, target: 8, white: 0, parts: { '3G': 61, '6R': 4, '9F': 35 }, ox: '6% / 9%', note: '3G 冷藍底撞 6R 4g，喺 9 度底會轉成灰調紫梅。' },
+      { name: '9度 冰河藍 (官方測試)', tag: '9度漂底專用', tone: 'glacier_blue', base: 9, target: 9, white: 0, parts: { '4B': 3, '8T': 97 }, ox: '3%', note: '官方實測 3%4B + 97%8T，極通透冰河藍。' },
+      { name: '9度 貝殼粉 (官方測試)', tag: '9度漂底專用', tone: 'shell_pink', base: 9, target: 9, white: 0, parts: { '6R': 3, '8T': 97 }, ox: '3%', note: '官方實測 3%6R + 97%8T，純淨櫻花／貝殼粉。' },
+      { name: '9度 光學白 (官方測試)', tag: '9度漂底專用', tone: 'optical_white', base: 9, target: 9, white: 0, parts: { '1H': 3, '8T': 97 }, ox: '3%', note: '官方實測 3%1H + 97%8T，高級銀白光學灰。' },
+      { name: '9度 淺奶茶金 (官方測試)', tag: '9度漂底專用', tone: 'light_milktea', base: 9, target: 9, white: 0, parts: { '2C': 3, '8T': 97 }, ox: '3%', note: '官方實測 3%2C + 97%8T，柔和透亮淺奶茶金。' },
+      { name: '玫瑰粉棕 (免漂一步直染)', tag: '3–4度無白髮 · 目標6度', tone: 'sakura_pink', route: 'one_step', base: 4, target: 6, white: 0, parts: { '9F': 38, '3G': 35, '8T': 18, '5P': 5, '6R': 4 }, ox: '12% / 9%', note: '【適用情況】3–4度原生黑髮唔想漂，一步直染出低調霧面玫瑰粉棕（停35分）。' },
+      { name: '玫瑰粉棕 (有白髮一步版)', tag: '20–50%白髮 · 無8T', tone: 'sakura_pink', route: 'one_step', base: 4, target: 6, white: 40, parts: { '2C': 36, '3G': 21.5, '9F': 17.5, '1H': 15, '5P': 5, '6R': 5 }, ox: '12% / 9%', note: '【適用情況】有20–50%白髮唔漂，抽走8T改用1H+2C鎖實白髮，先塗白髮區停35–40分。' },
+      { name: '薄荷米棕 (免漂一步直染)', tag: '3–4度無白髮 · 目標6度', tone: 'mint_beige', route: 'one_step', base: 4, target: 6, white: 0, parts: { '9F': 42, '3G': 24, '8T': 15, '7Y': 14, '4B': 5 }, ox: '12% / 9%', note: '【適用情況】3–4度原生黑髮唔想漂，用高比例9F+7Y推高明度出冷青薄荷米棕。' },
+      { name: '薄荷米棕 (有白髮一步版)', tag: '20–50%白髮 · 無8T', tone: 'mint_beige', route: 'one_step', base: 4, target: 6, white: 40, parts: { '7Y': 32, '3G': 25.5, '9F': 17.5, '1H': 15, '4B': 8.5, '5P': 1.5 }, ox: '12% / 9%', note: '【適用情況】有20–50%白髮唔漂，由官方4485c改良，無8T防透光兼保薄荷米感。' },
+      { name: '8度 柔霧磚橘 (官方測試)', tag: '8度漂底專用', tone: 'soft_brick', base: 8, target: 8, white: 0, parts: { '2C': 20, '6R': 2, '8T': 78 }, ox: '3%', note: '官方實測 20%2C + 2%6R + 78%8T。' },
+      { name: '3度 黑茶棕 (9F基底)', tag: '3度免漂提淺', tone: 'dark_tea', base: 3, target: 5, white: 0, parts: { '9F': 95, '4B': 5 }, ox: '9% / 12%', note: '官方 3 度創色法：95% 9F 棕黃基底 ＋ 5% 4B。' },
+      { name: '2322c (蓋白髮 4度)', tag: '3度原生黑＋白髮', tone: 'cocoa_cover', base: 3, target: 4, white: 50, parts: { '1H': 40, '2C': 51, '5P': 9 }, ox: '9%', note: '重手 1H+2C 蓋實白髮，5P 9g 防銅感。' },
+      { name: '7589c (蓋白髮 5度)', tag: '3度原生黑＋白髮', tone: 'cocoa_cover', base: 3, target: 5, white: 50, parts: { '1H': 35, '2C': 60, '5P': 5 }, ox: '12%', note: '3度升5度可可棕，配 12% 雙氧拉淺黑髮。' },
+      { name: '462c (蓋白髮 6度)', tag: '3度原生黑＋白髮', tone: 'cocoa_cover', base: 3, target: 6, white: 50, parts: { '1H': 30, '2C': 46, '5P': 6.5, '9F': 17.5 }, ox: '12%', note: '跨3度必配 9F 17.5g ＋ 12% 雙氧。' },
+      { name: 'Bk4c (茶色蓋白髮 4度)', tag: '3度原生黑＋白髮', tone: 'tea_olive', base: 3, target: 4, white: 50, parts: { '1H': 38, '4B': 20, '7Y': 42 }, ox: '9%', note: '無 2C，靠 4B+7Y+1H 蓋白髮並出冷茶調。' },
+      { name: '4485c (茶色蓋白髮 6度)', tag: '3度原生黑＋白髮', tone: 'tea_olive', base: 3, target: 6, white: 50, parts: { '1H': 17, '4B': 10, '7Y': 55.5, '9F': 17.5 }, ox: '12%', note: '7Y 55.5g 撐起 6 度明度，9F 17.5g 提淺。' }
+    ];
+
+    const LAB_CONFIG = {
+      '3':  { ox: '9% / 12%', cap: 6, def: 5, bases: [
+        { id: '9F', label: '9F 基底（棕黃提淺 · 黑茶／焙茶黑）', parts: { '9F': 100 } },
+        { id: '7Y', label: '7Y 基底（褐黃提淺 · 亞麻茶棕）', parts: { '7Y': 100 } }
+      ]},
+      '4':  { ox: '9%', cap: 4, def: 4, bases: [
+        { id: '2C', label: '2C 基底（飽滿褐 · 紅酒咖啡／焦糖）', parts: { '2C': 100 } },
+        { id: '3G', label: '3G 基底（微霧棕 · 幕夜黑紫／霧茶）', parts: { '3G': 100 } }
+      ]},
+      '5':  { ox: '6%', cap: 2, def: 2, bases: [
+        { id: '2C', label: '2C 基底（飽滿褐 · 栗子棕／莓果紅棕）', parts: { '2C': 100 } },
+        { id: '3G', label: '3G 基底（微霧棕 · 堅果殼棕／泥沙色）', parts: { '3G': 100 } }
+      ]},
+      '67': { ox: '6%', cap: 10, def: 6, bases: [
+        { id: '3G', label: '3G 基底（冷霧感 · 建議 4–6g 調色）', parts: { '3G': 100 }, capOverride: 6 },
+        { id: '2C', label: '2C 基底（暖飽滿 · 建議高達 10g 調色）', parts: { '2C': 100 }, capOverride: 10 }
+      ]},
+      '8':  { ox: '3%', cap: 6, def: 2, bases: [
+        { id: '3G100', label: '3G 基底 100g（純霧灰感 · 建議 2g 調色）', parts: { '3G': 100 }, capOverride: 2 },
+        { id: '2C8T', label: '2C 20g + 8T 80g（通透暖霧 · 建議 4–6g 調色）', parts: { '2C': 20, '8T': 80 }, capOverride: 6 }
+      ]},
+      '9':  { ox: '3%', cap: 3, def: 3, bases: [
+        { id: '8T100', label: '8T 基底 100g（極致通透馬卡龍 · 建議 3g 調色）', parts: { '8T': 100 }, capOverride: 3 },
+        { id: '3G8T', label: '3G 70g + 8T 30g（高級霧灰調 · 建議 3g 調色）', parts: { '3G': 70, '8T': 30 }, capOverride: 3 }
+      ]}
+    };
+
+    const state = {
+      mode: 'single',
+      cumulative: false,
+      activePreset: null,
+      rescueScale: 1,
+      rescueInfo: '',
+      tweaks: { cool: false, sheer: false, antigreen: false },
+      timerSec: 20 * 60,
+      timerRunning: false,
+      timerInterval: null
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 1700);
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製配方')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('已複製配方'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function addPart(parts, code, val) {
+      if (val <= 0) return;
+      parts[code] = (parts[code] || 0) + val;
+    }
+
+    function buildRecipe(tone, cond, base, target, white, grams, essMode, presetOverride, route) {
+      const effectiveBase = route === 'two_step_9f' ? 7.5 : (route === 'bleached' && base < 8 ? 8.5 : base);
+      const lift = target - base;
+      const parts = {};
+      let oxPct = 6;
+      let path = '同度 / 溫和上色';
+      let note = '';
+
+      if (presetOverride) {
+        Object.entries(presetOverride.parts).forEach(([k, v]) => addPart(parts, k, v));
+        note = '官方配方「' + presetOverride.name + '」：' + presetOverride.note;
+        oxPct = lift <= 0 ? 3 : (lift === 1 ? 6 : (lift === 2 ? 9 : 12));
+        path = '官方預設換算';
+      } else {
+        if (lift <= 0) {
+          oxPct = white >= 20 ? 6 : 3;
+          path = lift === 0 ? '同度補色' : '壓深上色';
+        } else if (lift === 1) {
+          oxPct = white >= 20 ? 9 : 6;
+          path = '提淺 1 度';
+        } else if (lift === 2) {
+          oxPct = 9;
+          path = '提淺 2 度';
+        } else {
+          oxPct = 12;
+          path = target >= 8 ? '建議先漂後染' : '9F 跨度提淺';
+        }
+
+        if (cond === 'coarse' && oxPct < 12) oxPct += 3;
+        if (cond === 'fine' && oxPct > 3 && lift <= 1) oxPct -= 3;
+
+        const bleachOnlyTones = [
+          'light_milktea', 'glacier_blue', 'optical_white', 'pearl_platinum', 'shell_pink',
+          'b7_amber_tea', 'b7_latte_beige', 'b7_cool_honey', 'b7_smoky_berry', 'b7_linen_ash',
+          'b8_oat_milktea', 'b8_smoky_denim', 'b8_dusty_rose', 'b8_cold_cedar', 'b8_misty_silver',
+          'b9_plat_milktea', 'b9_seasalt_blue', 'b9_sheer_sakura', 'b9_lilac_lav', 'b9_mint_plat', 'b9_optical_silver', 'mt_cream_plat'
+        ];
+        const warmTones = ['caramel_chestnut', 'mocha_choc', 'cocoa_cover', 'viva_magenta', 'cranberry_wine', 'soft_brick', 'dirty_apricot', 'sakura_pink', 'shell_pink', 'copper_plum'];
+
+        if (white >= 20 && ['cocoa_cover', 'tea_olive', 'mist_brown', 'dark_tea', 'mocha_choc'].includes(tone)) {
+          const isHeavyWhite = white >= 40;
+          if (tone === 'cocoa_cover' || tone === 'mocha_choc') {
+            if (target <= 4) {
+              addPart(parts, '1H', isHeavyWhite ? 40 : 24); addPart(parts, '2C', isHeavyWhite ? 51 : 67); addPart(parts, '5P', 9);
+            } else if (target === 5) {
+              addPart(parts, '1H', isHeavyWhite ? 35 : 20); addPart(parts, '2C', isHeavyWhite ? 60 : 75); addPart(parts, '5P', 5);
+            } else {
+              addPart(parts, '1H', isHeavyWhite ? 30 : 18); addPart(parts, '2C', isHeavyWhite ? 46 : 58); addPart(parts, '5P', 6.5); addPart(parts, '9F', 17.5);
+            }
+            note = isHeavyWhite
+              ? '【重度白髮 40%+ 覆蓋】依官方黑白髮比例重手落 1H+2C 鎖實不透光，5P 防暖銅。'
+              : '【輕度白髮 20–30% 覆蓋】適度降低 1H 保留棕色通透感，同時遮蓋白髮（停35分）。';
+          } else if (tone === 'tea_olive') {
+            if (target <= 4) {
+              addPart(parts, '1H', isHeavyWhite ? 38 : 22); addPart(parts, '4B', 20); addPart(parts, '7Y', isHeavyWhite ? 42 : 58);
+            } else {
+              addPart(parts, '1H', isHeavyWhite ? 17 : 12); addPart(parts, '4B', 10); addPart(parts, '7Y', isHeavyWhite ? 55.5 : 60.5);
+              if (lift >= 2) addPart(parts, '9F', 17.5);
+            }
+            note = isHeavyWhite
+              ? '【重度白髮茶色覆蓋】依官方 Bk4c/4485c 不用 2C，靠 1H + 4B + 7Y 遮蓋白髮兼保冷茶。'
+              : '【輕度白髮茶色覆蓋】微降 1H 提高 7Y 令冷茶更輕透。';
+          } else {
+            const base1H = isHeavyWhite ? Math.max(16, 26 - (target - 4) * 3) : Math.max(11, 18 - (target - 4) * 2);
+            const base2C = tone === 'dark_tea' ? (isHeavyWhite ? 16 : 10) : (isHeavyWhite ? 30 : 22);
+            addPart(parts, '3G', 38); addPart(parts, '2C', base2C); addPart(parts, '1H', base1H);
+            addPart(parts, '4B', 5); addPart(parts, '5P', 5);
+            if (lift >= 3 && target <= 7) addPart(parts, '9F', 17.5);
+            note = '【' + (isHeavyWhite ? '重度' : '輕度') + '白髮霧感配方】無8T防透光，兼顧 1H+2C 遮蓋力與 3G/4B 霧感（先塗白髮區停35–40分）。';
+          }
+        } else {
+          switch (tone) {
+            case 'mist_brown':
+              addPart(parts, '3G', 45); addPart(parts, '2C', target <= 5 ? 25 : 15);
+              addPart(parts, '1H', target <= 5 ? 6 : 2.5); addPart(parts, '4B', 4.5); addPart(parts, '5P', 3);
+              if (lift >= 2) addPart(parts, '9F', 17.5);
+              if (target >= 8) addPart(parts, '8T', 20);
+              note = '日常霧感棕：3G 打霧底、適量 2C 出棕調，4B 壓走 2C 紅底與橙光。';
+              break;
+            case 'dark_tea':
+              if (effectiveBase <= 3 && target <= 5) {
+                addPart(parts, '9F', 94); addPart(parts, '4B', 4.5); addPart(parts, '5P', 1.5);
+                note = '依官方 3 度創色法：以 94% 9F（棕黃基底）配 4.5% 4B + 1.5% 5P，免漂直出通透黑茶／焙茶黑。';
+              } else {
+                addPart(parts, '3G', 52); addPart(parts, '1H', 24); addPart(parts, '4B', 8);
+                addPart(parts, '7Y', 6); addPart(parts, '2C', 10);
+                note = '壓深通透黑茶色：以 3G+1H+4B 營造深茶光澤，唔似純黑死實。';
+              }
+              break;
+            case 'mocha_choc':
+              addPart(parts, '2C', 94); addPart(parts, '5P', 4); addPart(parts, '6R', 2);
+              note = '依官方 4–5 度飽滿褐公式：高比例 2C 基底配微量 5P+6R，出高光澤摩卡朱古力／粉末咖啡。';
+              break;
+            case 'caramel_chestnut':
+              if (effectiveBase >= 7) {
+                addPart(parts, '2C', 20); addPart(parts, '8T', 74); addPart(parts, '7Y', 4); addPart(parts, '6R', 2);
+                note = '依官方 8 度公式（20%2C + 74%8T + 6%調色），出極通透嘅焦糖栗子暖棕。';
+              } else {
+                addPart(parts, '2C', 92); addPart(parts, '7Y', 5); addPart(parts, '6R', 3);
+                note = '5–6度焦糖栗子棕：2C 飽滿褐基底加 7Y 提亮與少量 6R 暖調。';
+              }
+              break;
+            case 'milk_tea':
+              addPart(parts, '3G', 40); addPart(parts, '2C', 6); addPart(parts, '1H', 2.5);
+              addPart(parts, '8T', 31.5); if (lift >= 1) addPart(parts, '9F', 20);
+              if (effectiveBase >= 8) addPart(parts, '5P', 2);
+              note = 'Esaki「麻奶」實測比例：只需 6g 2C 就可將 3G+8T 轉化為柔霧奶茶米棕。';
+              break;
+            case 'light_milktea':
+              addPart(parts, '8T', 97); addPart(parts, '2C', 3);
+              note = '官方 9 度實測配方（3% 2C / 97% 8T）：9 度漂後配 3% 雙氧，出極清透淺奶茶金。';
+              break;
+            case 'sand_beige':
+              addPart(parts, '8T', 75); addPart(parts, '2C', 19); addPart(parts, '7Y', 4); addPart(parts, '4B', 2);
+              note = '依官方 8 度 2C+8T 測試比例（19%2C / 75%8T / 6%調色），呈現高級砂金／橄欖米色。';
+              break;
+            case 'cocoa_cover':
+              addPart(parts, '2C', 38); addPart(parts, '3G', 35); addPart(parts, '1H', target <= 5 ? 12 : 4);
+              addPart(parts, '5P', 5); if (lift >= 2) addPart(parts, '9F', 15);
+              note = '自然可可棕：日常耐看百搭，5P 抑制褪色泛黃。';
+              break;
+            case 'strong_ash':
+              addPart(parts, '3G', 58); addPart(parts, '4B', lift >= 2 ? 7.5 : 4.5);
+              addPart(parts, '7Y', lift >= 2 ? 4 : 1.5); addPart(parts, '1H', target <= 5 ? 3.5 : 2.5);
+              addPart(parts, '5P', 2); if (lift >= 2) addPart(parts, '9F', lift >= 3 ? 30 : 25);
+              note = '零 2C 極致冷灰：靠高濃度 3G + 4B/7Y 抵銷紅橙底，9F 打穿 3 度原生紅色素。';
+              break;
+            case 'titanium':
+              if (effectiveBase >= 9) {
+                addPart(parts, '3G', 67); addPart(parts, '8T', 30); addPart(parts, '4B', 2); addPart(parts, '5P', 1);
+                note = '依官方 9 度霧灰公式（67%3G / 30%8T / 3%調色）：9度底色出純淨中性銀鈦灰。';
+              } else {
+                addPart(parts, '3G', 86); addPart(parts, '1H', target <= 7 ? 5.5 : 2);
+                addPart(parts, '5P', effectiveBase >= 8 ? 2.5 : 4.5); addPart(parts, '4B', effectiveBase >= 8 ? 1 : 3.5);
+                if (target >= 8) addPart(parts, '8T', 5);
+                note = '純淨鈦灰／灰銀需 8 度以上底色：1H 5.5g 壓至深鈦灰，2g 則出亮銀灰。';
+              }
+              break;
+            case 'blue_black':
+              if (route === 'bleached' || effectiveBase >= 8) {
+                addPart(parts, '4B', 85); addPart(parts, '1H', 5); addPart(parts, '2C', 5); addPart(parts, '5P', 5);
+                oxPct = 3;
+                note = '【漂後8度專用·官方289C結構】4B 85g為主體配1H/2C/5P各5g（3%雙氧），高飽和蓋實8度橙黃底防返綠，出深邃牛仔夜藍。';
+              } else {
+                addPart(parts, '3G', 56); addPart(parts, '1H', 30); addPart(parts, '4B', 10); addPart(parts, '5P', 4);
+                note = '【免漂霧感藍黑】4B 控制於 10% 防止爆藍水，室內近黑、日光透冷藍霧灰。';
+              }
+              break;
+            case 'denim_blue':
+              addPart(parts, '3G', 67); addPart(parts, '8T', 30); addPart(parts, '4B', 3);
+              note = '依官方 9 度 67%3G + 30%8T + 3%4B 實測：8.5–9度底配 3% 雙氧出高級煙灰丹寧藍。';
+              break;
+            case 'glacier_blue':
+              addPart(parts, '8T', 97); addPart(parts, '4B', 3);
+              note = '官方 9 度實測配方（3% 4B / 97% 8T）：9 度極淺漂底專用，出清透冰河藍（底色偏黃需先矯色防變綠）。';
+              break;
+            case 'optical_white':
+              addPart(parts, '8T', 97); addPart(parts, '1H', 3);
+              note = '官方 9 度實測配方（3% 1H / 97% 8T）：9.5 度以上漂底出高冷光學銀白／芭比白金。';
+              break;
+            case 'pearl_platinum':
+              addPart(parts, '8T', 94); addPart(parts, '3G', 3); addPart(parts, '5P', 2.5); addPart(parts, '4B', 0.5);
+              note = '珍珠白金矯色：極高比例 8T 搭微量 5P 去黃，停 10–15 分鐘見轉冷白即沖水。';
+              break;
+            case 'tea_olive':
+              addPart(parts, '3G', 25); addPart(parts, '4B', 3); addPart(parts, '7Y', 5);
+              addPart(parts, '1H', 3.5); addPart(parts, '8T', 22.5); addPart(parts, '9F', lift >= 2 ? 41 : 17.5);
+              note = 'Esaki「茶軍灰」黃金調綠比例（4B:7Y = 3:5），免漂可出亞麻悶青茶調。';
+              break;
+            case 'forest_green':
+              addPart(parts, '3G', 67); addPart(parts, '8T', 24); addPart(parts, '7Y', 5); addPart(parts, '4B', 4);
+              note = '柔霧森林墨綠：以 3G 霧底配 7Y+4B 調出冷翡翠墨綠感。';
+              break;
+            case 'mint_beige':
+              if (route === 'two_step_9f') {
+                if (white >= 20) {
+                  addPart(parts, '8T', 24); addPart(parts, '3G', 36); addPart(parts, '7Y', 20);
+                  addPart(parts, '1H', 12); addPart(parts, '4B', 6); addPart(parts, '5P', 2);
+                  oxPct = 6;
+                  note = '【9F兩步免漂＋有白髮】第二步減8T並補入1H+7Y，配6%雙氧兼顧白髮遮蓋與薄荷米感。';
+                } else {
+                  addPart(parts, '8T', 46); addPart(parts, '3G', 40); addPart(parts, '7Y', 8);
+                  addPart(parts, '4B', 4.5); addPart(parts, '5P', 1.5);
+                  oxPct = 3;
+                  note = '【9F兩步免漂】第一步先用9F退至7.5度，第二步借底色黃調配3G+4B+5P出清透薄荷米棕。';
+                }
+              } else if (route === 'bleached' || base >= 8) {
+                addPart(parts, '3G', 67); addPart(parts, '8T', 30); addPart(parts, '7Y', 3);
+                oxPct = 3;
+                note = '【漂後8–9度底】依官方 67%3G + 30%8T + 3%7Y 實測：3G冷藍底撞7Y出日系薄荷米綠。';
+              } else if (white >= 20) {
+                addPart(parts, '7Y', 32); addPart(parts, '3G', 25.5); addPart(parts, '9F', 17.5);
+                addPart(parts, '1H', white >= 50 ? 19 : 15); addPart(parts, '4B', 8.5); addPart(parts, '5P', 1.5);
+                note = '【有白髮免漂一步版】由官方4485c改良，抽走8T防透光，1H+7Y+3G遮蓋白髮兼保冷青薄荷感。';
+              } else {
+                addPart(parts, '9F', 42); addPart(parts, '3G', 24); addPart(parts, '8T', 15);
+                addPart(parts, '7Y', 14); addPart(parts, '4B', 5);
+                note = '【免漂一步直染】3–4度黑髮唔漂直染：抽走1H並用9F+7Y撐高明度，4B壓橙逼出薄荷冷青感。';
+              }
+              break;
+            case 'shell_pink':
+              addPart(parts, '8T', 97); addPart(parts, '6R', 3);
+              note = '官方 9 度實測配方（3% 6R / 97% 8T）：9 度極淺漂底出清透貝殼粉／櫻花粉，切忌落多 6R 否則變紅。';
+              break;
+            case 'sakura_pink':
+              if (route === 'two_step_9f') {
+                if (white >= 20) {
+                  addPart(parts, '8T', 25); addPart(parts, '3G', 32); addPart(parts, '2C', 20);
+                  addPart(parts, '1H', 12); addPart(parts, '5P', 6); addPart(parts, '6R', 5);
+                  oxPct = 6;
+                  note = '【9F兩步免漂＋有白髮】第二步減半8T並補入1H+2C，改用6%雙氧推入白髮（停35分）。';
+                } else {
+                  addPart(parts, '8T', 52); addPart(parts, '3G', 32); addPart(parts, '2C', 8);
+                  addPart(parts, '5P', 5); addPart(parts, '6R', 3);
+                  oxPct = 3;
+                  note = '【9F兩步免漂】第一步先用9F退至7.5度，第二步用過半8T+3G配3%雙氧出高透玫瑰粉棕。';
+                }
+              } else if (route === 'bleached' || base >= 8) {
+                addPart(parts, '3G', 67); addPart(parts, '8T', 30); addPart(parts, '6R', 2); addPart(parts, '5P', 1);
+                oxPct = 3;
+                note = '【漂後8–9度底】依官方 67%3G + 30%8T + 3%紅紫實測，配3%雙氧出柔霧玫瑰粉棕。';
+              } else if (white >= 20) {
+                addPart(parts, '2C', 36); addPart(parts, '3G', 21.5); addPart(parts, '9F', 17.5);
+                addPart(parts, '1H', white >= 50 ? 19 : 15); addPart(parts, '5P', 5); addPart(parts, '6R', 5);
+                note = '【有白髮免漂一步版】完全抽走8T防白髮透光，用2C+1H鎖實白髮、9F 17.5g拉淺黑髮（先塗白髮區停35–40分）。';
+              } else {
+                addPart(parts, '9F', 38); addPart(parts, '3G', 35); addPart(parts, '8T', 18);
+                addPart(parts, '5P', 5); addPart(parts, '6R', 4);
+                note = '【免漂一步直染】3–4度黑髮唔漂直染：9F+8T推高明度，5P多過6R防止變暖磚紅（建議12%雙氧）。';
+              }
+              break;
+            case 'viva_magenta':
+              addPart(parts, '2C', 91); addPart(parts, '6R', 6); addPart(parts, '5P', 3);
+              note = '依官方 6–7 度 2C 基底公式（91%2C + 9%調色）：出高飽和顯白萬歲洋紅。';
+              break;
+            case 'cranberry_wine':
+              if (route === 'bleached' || route === 'two_step_9f' || effectiveBase >= 8) {
+                addPart(parts, '8T', 66); addPart(parts, '6R', 30); addPart(parts, '5P', 2); addPart(parts, '1H', 2);
+                oxPct = 3;
+                note = '【漂後／兩步高飽和酒紅·已校準7425c/7426c】零2C零3G，改用 8T 載起 30% 6R 配微量 5P+1H，出極乾淨亮麗莓果酒紅（配3%雙氧）。';
+              } else {
+                addPart(parts, '2C', 48); addPart(parts, '3G', 38); addPart(parts, '6R', 9); addPart(parts, '5P', 5);
+                note = '【免漂5–6度版】6R 控制於 9% 配 2C+3G 打底，免漂即可呈現低調飽和酒紅光澤。';
+              }
+              break;
+            case 'soft_brick':
+              addPart(parts, '8T', 78); addPart(parts, '2C', 20); addPart(parts, '6R', 2);
+              note = '官方 8 度實測配方（20% 2C / 78% 8T / 2% 6R）：8 度漂底配 3% 雙氧出柔霧磚橘。';
+              break;
+            case 'dirty_apricot':
+              addPart(parts, '8T', 75); addPart(parts, '2C', 19); addPart(parts, '7Y', 4); addPart(parts, '6R', 2);
+              note = '西柚髒橘：以 8T+2C 緩衝配 7Y:6R = 2:1，出柔和韓系髒橘而唔會螢光。';
+              break;
+            case 'lavender':
+              addPart(parts, '3G', 83.5); addPart(parts, '1H', 3); addPart(parts, '4B', 2);
+              addPart(parts, '6R', 1.5); if (lift >= 1) addPart(parts, '9F', 10);
+              note = 'Esaki「蜜薰紫」：4B 2g + 6R 1.5g 撞出高級冷調薰衣草灰紫。';
+              break;
+            case 'orchid':
+              addPart(parts, '3G', 40); addPart(parts, '5P', 10); addPart(parts, '6R', 6);
+              addPart(parts, '4B', 4); addPart(parts, '8T', 20); if (lift >= 1) addPart(parts, '9F', 20);
+              note = 'Esaki「瑰蘭」：5P 10g 主導亮麗紫紅，7度出莓果棕，9度出蘭花紫。';
+              break;
+            case 'mt_roasted':
+              if (white >= 20) {
+                addPart(parts, '2C', 34); addPart(parts, '3G', 32); addPart(parts, '9F', 17.5);
+                addPart(parts, '1H', white >= 40 ? 14 : 10.5); addPart(parts, '4B', 3); addPart(parts, '5P', 3);
+                note = '【重烘奶茶·有白髮免漂】抽走8T防透光，靠2C+1H鎖實白髮，3G+4B+5P營造低飽和重烘奶茶感（停35–40分）。';
+              } else if (route === 'two_step_9f' || effectiveBase >= 6.5) {
+                addPart(parts, '3G', 48); addPart(parts, '2C', 24); addPart(parts, '8T', 20);
+                addPart(parts, '4B', 4.5); addPart(parts, '5P', 3.5);
+                oxPct = 3;
+                note = '【重烘奶茶·淺底壓深】配3%雙氧將基底柔化壓實成通透重烘奶茶棕。';
+              } else {
+                addPart(parts, '3G', 42); addPart(parts, '9F', 24); addPart(parts, '2C', 16);
+                addPart(parts, '8T', 12); addPart(parts, '4B', 3.5); addPart(parts, '5P', 2.5);
+                note = '【重烘奶茶·免漂一步直染】3–4度原生髮一步拉至5.5–6度，低飽和零布丁頭煩惱。';
+              }
+              break;
+            case 'mt_caramel':
+              if (route === 'two_step_9f') {
+                addPart(parts, '8T', 48); addPart(parts, '2C', 24); addPart(parts, '3G', 18);
+                addPart(parts, '7Y', 6); addPart(parts, '5P', 3); addPart(parts, '6R', 1);
+                oxPct = 3;
+                note = '【焦糖奶茶·9F兩步免漂】第二步配3%雙氧，2C+7Y+微紅6R調出修飾偏黃膚色嘅楓糖奶茶。';
+              } else if (effectiveBase >= 7.5 || route === 'bleached') {
+                addPart(parts, '8T', 64); addPart(parts, '2C', 18); addPart(parts, '3G', 10);
+                addPart(parts, '7Y', 4); addPart(parts, '5P', 4);
+                oxPct = 3;
+                note = '【焦糖奶茶·7.5–8度漂底】以5P壓濁留出乾淨暖焦糖，褪色依然柔和唔枯黃。';
+              } else {
+                addPart(parts, '9F', 34); addPart(parts, '2C', 32); addPart(parts, '3G', 18);
+                addPart(parts, '7Y', 10); addPart(parts, '5P', 4); addPart(parts, '6R', 2);
+                note = '【焦糖奶茶·免漂一步版】3–5度底用9F+7Y拉出柔和焦糖暖棕（注意：極限約6–6.5度，想更淺請轉9F兩步法）。';
+              }
+              break;
+            case 'mt_smoky':
+              if (route === 'two_step_9f') {
+                addPart(parts, '8T', 42); addPart(parts, '3G', 40); addPart(parts, '2C', 8);
+                addPart(parts, '5P', 6); addPart(parts, '4B', 4);
+                oxPct = 3;
+                note = '【煙燻奶茶灰·9F兩步免漂】第二步承接7.5度退淺底，5P+4B壓走金橙，出冷霧氣質奶茶灰。';
+              } else if (effectiveBase >= 8 || route === 'bleached') {
+                addPart(parts, '8T', 68); addPart(parts, '3G', 18); addPart(parts, '2C', 8);
+                addPart(parts, '5P', 4.5); addPart(parts, '4B', 1.5);
+                oxPct = 3;
+                note = '【煙燻奶茶灰·8–8.5度漂1次】純淨冷霧燕麥奶茶灰，8T高比例防過深、5P+4B防返黃。';
+              } else {
+                addPart(parts, '3G', 44); addPart(parts, '9F', 30); addPart(parts, '8T', 10);
+                addPart(parts, '2C', 8); addPart(parts, '4B', 5); addPart(parts, '5P', 3);
+                note = '【煙燻奶茶灰·免漂一步版】用9F+4B+3G壓低暖底，做出6度霧灰冷奶茶（要8度通透灰感建議用9F兩步法或漂1次）。';
+              }
+              break;
+            case 'mt_peach_rose':
+              if (effectiveBase >= 9 || (route === 'bleached' && base >= 9)) {
+                addPart(parts, '8T', 91); addPart(parts, '2C', 4); addPart(parts, '3G', 2);
+                addPart(parts, '6R', 2); addPart(parts, '5P', 1);
+                oxPct = 3;
+                note = '【蜜桃粉奶茶·9–9.5度漂2次】超高8T配微量6R+2C，出通透蜜桃烏龍粉奶茶，極顯氣色。';
+              } else if (effectiveBase >= 8 || route === 'bleached' || route === 'two_step_9f') {
+                addPart(parts, '8T', 66); addPart(parts, '3G', 16); addPart(parts, '2C', 10);
+                addPart(parts, '5P', 4.5); addPart(parts, '6R', 3.5);
+                oxPct = 3;
+                note = '【蜜桃粉奶茶·8度漂1次／兩步底】5P多過6R壓走金黃，融合2C出溫柔奶茶粉。';
+              } else {
+                addPart(parts, '9F', 36); addPart(parts, '3G', 32); addPart(parts, '8T', 14);
+                addPart(parts, '2C', 10); addPart(parts, '5P', 4.5); addPart(parts, '6R', 3.5);
+                note = '【蜜桃粉奶茶·免漂一步版】3–5度底免漂約出6度微粉霧奶茶，想更粉嫩建議至少漂1次或行9F兩步法。';
+              }
+              break;
+            case 'mt_lavender_latte':
+              if (route === 'two_step_9f') {
+                addPart(parts, '8T', 44); addPart(parts, '3G', 38); addPart(parts, '2C', 9);
+                addPart(parts, '5P', 6); addPart(parts, '4B', 3);
+                oxPct = 3;
+                note = '【薰衣草拿鐵米棕·9F兩步免漂】第二步承接7.5度退淺底，補入4B 3g壓橙＋5P 6g出微紫霧感奶茶（配3%雙氧）。';
+              } else if (effectiveBase >= 8 || route === 'bleached') {
+                addPart(parts, '8T', 52); addPart(parts, '3G', 34); addPart(parts, '2C', 8);
+                addPart(parts, '5P', 4.5); addPart(parts, '1H', 1.5);
+                oxPct = 3;
+                note = '【薰衣草拿鐵米棕·8.5–9度漂1次】零4B防泛綠，靠2C 8g+5P 4.5g折射出高級珍珠微紫奶光（濕髮3%停15–20分；多孔髮尾可用1:1.5）。';
+              } else {
+                addPart(parts, '3G', 40); addPart(parts, '9F', 30); addPart(parts, '8T', 12);
+                addPart(parts, '2C', 10); addPart(parts, '5P', 5); addPart(parts, '4B', 3);
+                note = '【薰衣草拿鐵米棕·免漂一步版】3–5度底免漂約出6度微紫霧茶棕，想要圖片7.5–8度珍珠奶透感請轉9F兩步法或漂1次。';
+              }
+              break;
+            case 'mt_cream_plat':
+              addPart(parts, '8T', 97.5); addPart(parts, '2C', 1.5); addPart(parts, '5P', 0.6); addPart(parts, '3G', 0.4);
+              oxPct = 3;
+              note = '【奶霜白金奶茶·9.5–10度漂2次專用】已校準至 97.5% 8T 搭極微 2.5% 色母，濕髮塗抹停 10–15 分鐘出極通透奶霜白金！';
+              break;
+            case 'b7_amber_tea':
+              addPart(parts, '3G', 64); addPart(parts, '8T', 26); addPart(parts, '2C', 6); addPart(parts, '4B', 4);
+              note = '【7–7.5度輕漂專用】壓柔7.5度金橙底出高級通透琥珀茶棕。褪色方向：自然暖茶啡。建議濕髮3%雙氧（受損髮可1:1.5）。';
+              break;
+            case 'b7_latte_beige':
+              addPart(parts, '3G', 45); addPart(parts, '8T', 44); addPart(parts, '2C', 6); addPart(parts, '4B', 5);
+              note = '【7度純橙底輕漂專用】按7度純橙底主力落 4B 5g 壓橙（無須多餘5P），出乾淨高級拿鐵米色。褪色方向：柔霧米啡。';
+              break;
+            case 'b7_cool_honey':
+              addPart(parts, '8T', 65); addPart(parts, '3G', 24); addPart(parts, '7Y', 8); addPart(parts, '4B', 3);
+              note = '【7度純橙底輕漂專用】用 4B 3g 壓走7度生硬橙光並以 7Y 提亮，出日系冷蜂蜜金。褪色方向：乾淨暖金。';
+              break;
+            case 'b7_smoky_berry':
+              addPart(parts, '3G', 55); addPart(parts, '2C', 25); addPart(parts, '8T', 12); addPart(parts, '6R', 4.5); addPart(parts, '5P', 3.5);
+              note = '【7–7.5度輕漂專用】極顯白煙燻莓果棕，比免漂更有通透紅酒霧感。褪色方向：柔粉茶棕。';
+              break;
+            case 'b7_linen_ash':
+              addPart(parts, '3G', 52); addPart(parts, '8T', 34); addPart(parts, '7Y', 7.5); addPart(parts, '4B', 6.5);
+              note = '【7度純橙底輕漂專用】強化 4B 6.5g 壓實7度純橙底並配 7Y 撞出通透亞麻青灰。褪色方向：亞麻米灰。';
+              break;
+            case 'b8_oat_milktea':
+              addPart(parts, '8T', 72); addPart(parts, '2C', 16); addPart(parts, '3G', 8); addPart(parts, '4B', 2); addPart(parts, '5P', 2);
+              note = '【8度橙黃底漂1次專用】4B+5P（藍紫並重）同步對沖8度橙黃底，出純淨柔霧燕麥奶茶。褪色方向：柔和米金。';
+              break;
+            case 'b8_smoky_denim':
+              addPart(parts, '3G', 64); addPart(parts, '8T', 26); addPart(parts, '4B', 6); addPart(parts, '5P', 3.5); addPart(parts, '6R', 0.5);
+              note = '【8–8.5度漂1次專用】刻意補入 5P 3.5g + 極微 6R 0.5g 防 8 度金底返綠！褪色方向：高級霧銀灰。';
+              break;
+            case 'b8_dusty_rose':
+              addPart(parts, '8T', 70); addPart(parts, '3G', 18); addPart(parts, '2C', 5); addPart(parts, '5P', 4); addPart(parts, '6R', 3);
+              note = '【8–8.5度漂1次專用】5P 多過 6R 壓走8度金黃，出冷調乾燥玫瑰粉。褪色方向：柔霧奶茶粉。';
+              break;
+            case 'b8_cold_cedar':
+              addPart(parts, '8T', 68); addPart(parts, '3G', 28); addPart(parts, '4B', 2.5); addPart(parts, '5P', 1.5);
+              note = '【8–8.5度漂1次專用·已校準7666C】大幅提高8T至68%防食深變7度，保留8度通透冷杉木霧感。褪色方向：乾淨冷茶灰。';
+              break;
+            case 'b8_misty_silver':
+              addPart(parts, '8T', 70); addPart(parts, '3G', 26); addPart(parts, '1H', 1); addPart(parts, '4B', 1.8); addPart(parts, '5P', 1.2);
+              note = '【8度橙黃底漂1次專用·對齊430C】3G 26g 配 70g 8T，並以 4B+5P 藍紫對沖8度橙黃底，出透亮銀灰。褪色方向：淺霧米灰。';
+              break;
+            case 'b9_plat_milktea':
+              addPart(parts, '8T', 94); addPart(parts, '2C', 3); addPart(parts, '3G', 2); addPart(parts, '5P', 1);
+              note = '【9–10度漂2次專用】官方 97% 8T 進階去黃版，出空氣感白金奶茶。褪色方向：乾淨米白金（停10–15分）。';
+              break;
+            case 'b9_seasalt_blue':
+              addPart(parts, '8T', 95.5); addPart(parts, '4B', 3); addPart(parts, '5P', 1.5);
+              note = '【9–10度漂2次專用】95.5% 8T 配 4B + 極微 5P 防淡黃轉青，出通透海鹽冰河藍。褪色方向：冰感銀白。';
+              break;
+            case 'b9_sheer_sakura':
+              addPart(parts, '8T', 99); addPart(parts, '6R', 0.6); addPart(parts, '5P', 0.4);
+              note = '【9–10度漂2次專用·已校準496c】總色母僅1%配99%8T，真正出9度透明嬰兒櫻花粉（停10–15分）。褪色方向：乾淨珍珠白金。';
+              break;
+            case 'b9_lilac_lav':
+              addPart(parts, '8T', 96); addPart(parts, '5P', 3); addPart(parts, '4B', 1);
+              note = '【9–10度漂2次專用】夢幻丁香薰衣草，洗色最靚！褪色方向：高級珍珠白金。';
+              break;
+            case 'b9_mint_plat':
+              addPart(parts, '8T', 86); addPart(parts, '3G', 11); addPart(parts, '7Y', 2); addPart(parts, '4B', 1);
+              note = '【9–10度漂2次專用】極透明日系薄荷白金，輕盈唔濁。褪色方向：冷霧淺亞麻金。';
+              break;
+            case 'b9_optical_silver':
+              addPart(parts, '8T', 95); addPart(parts, '1H', 2.5); addPart(parts, '3G', 1.5); addPart(parts, '5P', 1);
+              note = '【9–10度漂2次專用】極致高冷光學銀灰（建議濕髮3%雙氧 1:1.5 減緩食色防變灰黑）。褪色方向：冷光白金。';
+              break;
+            case 'copper_plum':
+              addPart(parts, '3G', 61); addPart(parts, '6R', 4); if (lift >= 1) addPart(parts, '9F', 35);
+              note = 'Esaki「赤銅葵」：7度出乾燥玫瑰紅棕，9度因 3G 冷藍底會自然轉成灰紫梅。';
+              break;
+          }
+
+          if (white >= 20 && !['sakura_pink', 'mint_beige', 'mt_roasted'].includes(tone) && !bleachOnlyTones.includes(tone)) {
+            delete parts['8T'];
+            const add1H = white >= 40 ? Math.min(26, Math.round(white * 0.32)) : 12;
+            const add2C = white >= 40 ? Math.min(34, Math.round(white * 0.42)) : 16;
+            addPart(parts, '1H', add1H);
+            addPart(parts, '2C', add2C);
+            note += ' 【' + (white >= 40 ? '重度' : '輕度') + '白髮無8T保色】已抽走8T並補入1H+2C強化覆蓋（建議停35–40分）。';
+          }
+        }
+
+        if (bleachOnlyTones.includes(tone)) {
+          delete parts['9F'];
+          oxPct = 3;
+        } else if (!['sakura_pink', 'mint_beige', 'mt_roasted', 'mt_caramel', 'mt_smoky', 'mt_peach_rose', 'mt_lavender_latte', 'cranberry_wine'].includes(tone)) {
+          if (route === 'two_step_9f') {
+            delete parts['9F'];
+            if (white >= 20) {
+              oxPct = 6;
+              delete parts['8T'];
+              note += ' 【9F兩步免漂＋有白髮】第二步已自動清零9F，保留1H+2C配6%雙氧遮蓋白髮。';
+            } else {
+              oxPct = 3;
+              if (!parts['8T'] && target >= 6) {
+                addPart(parts, '8T', target >= 8 ? 35 : 22);
+              }
+              note += ' 【9F兩步免漂 · 第二步】已自動清零9F、補入8T透光並鎖定3%雙氧（承接第一步7.5度退淺底）。';
+            }
+          } else if (route === 'bleached') {
+            delete parts['9F'];
+            oxPct = white >= 20 ? 6 : 3;
+            if (white < 20 && !parts['8T'] && target >= 7) {
+              addPart(parts, '8T', target >= 8 ? 35 : 18);
+            }
+            note += ' 【漂後上色】已清零9F並鎖定' + oxPct + '%雙氧。';
+          } else if (route === 'one_step') {
+            const fam = TONE_FAMILY[tone] || 'cool_ash';
+            const pigInfo = UNDERLYING_PIGMENT[target] || { pig: '紅橙', counter: '藍綠' };
+            if (lift === 1) {
+              if (white < 20) delete parts['9F'];
+              if (target <= 4 && fam !== 'warm_red_orange') {
+                addPart(parts, '1H', 6);
+              }
+              if (fam === 'cool_ash' && target === 4) {
+                addPart(parts, '7Y', 2.5); addPart(parts, '4B', 1.5);
+              }
+              note += ' 【逐度校準·升1度至' + target + '度(' + pigInfo.pig + '底)】清零9F保持色素實淨' + (target <= 4 ? '，微加1H壓實4度' : '') + '。';
+            } else if (lift === 2) {
+              if (!parts['9F']) addPart(parts, '9F', 18);
+              if (fam === 'cool_ash') {
+                if (target === 5) { addPart(parts, '4B', 3); addPart(parts, '7Y', 3); }
+                else if (target === 6) { addPart(parts, '4B', 4); addPart(parts, '7Y', 1.5); }
+                else { addPart(parts, '4B', 4.5); }
+              } else if (fam === 'olive_green') {
+                if (target <= 5) { addPart(parts, '7Y', 5); addPart(parts, '4B', 2.5); }
+                else { addPart(parts, '4B', 3); }
+              } else if (fam === 'pink_violet') {
+                addPart(parts, '5P', 3);
+              } else if (fam === 'milk_tea') {
+                addPart(parts, '4B', 2.5); if (target >= 6) addPart(parts, '5P', 1.5);
+              }
+              note += ' 【逐度校準·升2度至' + target + '度(' + pigInfo.pig + '底)】已按「' + fam.replace('_',' ') + '」色系配置9F與' + pigInfo.counter + '對沖。';
+            } else if (lift >= 3) {
+              parts['9F'] = Math.max(parts['9F'] || 0, 30);
+              if (white < 20) {
+                if (parts['1H'] && parts['1H'] > 2) parts['1H'] = 1.5;
+                addPart(parts, '8T', 12);
+              }
+              if (fam === 'cool_ash') {
+                if (target === 6) { addPart(parts, '4B', 5); addPart(parts, '7Y', 2); }
+                else if (target === 7) { addPart(parts, '4B', 6); }
+                else { addPart(parts, '4B', 4); addPart(parts, '5P', 3); }
+              } else if (fam === 'olive_green') {
+                addPart(parts, '4B', 4.5);
+                if (target >= 6 && parts['7Y'] && parts['7Y'] > 10) parts['7Y'] = Math.round(parts['7Y'] * 0.75);
+              } else if (fam === 'pink_violet') {
+                addPart(parts, '5P', 5);
+              } else if (fam === 'milk_tea') {
+                addPart(parts, '4B', 3.5); addPart(parts, '5P', 2.5);
+              }
+              note += ' 【逐度校準·大跨度升至' + target + '度(' + pigInfo.pig + '底)】已拉高9F至30%+8T透淺、壓低1H防暗沉，並按色系精準對沖' + pigInfo.pig + '底。';
+            }
+          }
+        }
+
+        if (cond === 'red_orange') {
+          addPart(parts, '4B', 3); addPart(parts, '7Y', 1.5);
+          note += ' 已追加 4B+7Y 壓紅橙。';
+        } else if (cond === 'yellow') {
+          addPart(parts, '5P', 3.5);
+          note += ' 已追加 5P 壓黃。';
+        }
+        if (state.tweaks.cool) {
+          addPart(parts, '4B', 2.5); addPart(parts, '3G', 10);
+          note += ' [微調：加強冷霧]';
+        }
+        if (state.tweaks.sheer) {
+          addPart(parts, '8T', 25);
+          note += ' [微調：加 8T 更透淺]';
+        }
+        if (state.tweaks.antigreen) {
+          addPart(parts, '6R', 1); addPart(parts, '5P', 2.5);
+          note += ' [微調：補微量紅紫防偏綠]';
+        }
+        const drop = base - target;
+        const coolTones = ['mist_brown', 'dark_tea', 'strong_ash', 'titanium', 'blue_black', 'denim_blue', 'tea_olive', 'forest_green', 'mint_beige'];
+        if (drop >= 1 && route !== 'two_step_9f') {
+          delete parts['9F'];
+          oxPct = white >= 20 ? 6 : 3;
+          if (drop === 1) {
+            if (cond === 'porous') {
+              addPart(parts, '7Y', 5); addPart(parts, '6R', 1.5);
+              note += ' 【由淺染深·降1度多孔版】已清零9F鎖定' + oxPct + '%雙氧，並微補7Y+6R鎖底。';
+            } else {
+              note += ' 【由淺染深·降1度】已清零9F並鎖定' + oxPct + '%雙氧沉積上色（底色橙黃足夠支撐，無須額外打底）。';
+            }
+          } else if (drop === 2) {
+            if (base <= 6 && cond !== 'porous') {
+              addPart(parts, '1H', 6);
+              note += ' 【由淺染深·降2度(6→4度)】已清零9F鎖定' + oxPct + '%雙氧，並微加1H壓實度數。';
+            } else if (coolTones.includes(tone)) {
+              addPart(parts, '7Y', 6); addPart(parts, '6R', 2);
+              note += ' 【由淺染深·降2度一步回填】已清零9F鎖定' + oxPct + '%雙氧，並按3:1補入7Y 6g+6R 2g防返綠。';
+            } else {
+              addPart(parts, '7Y', 10); addPart(parts, '6R', 3); addPart(parts, '2C', 5);
+              note += ' 【由淺染深·降2度暖棕回填】已清零9F鎖定' + oxPct + '%雙氧，並一步補入7Y+6R+2C填實底色。';
+            }
+          } else {
+            addPart(parts, '7Y', 3); addPart(parts, '6R', 1);
+            note += ' 【大跨度染深(降' + drop + '度)·兩步回填】請先執行上方第一步色素打底（防返綠及快褪），再上本碗目標色配' + oxPct + '%雙氧。';
+          }
+        }
+        if (lift >= 3 && target >= 8) {
+          note += ' 提示：目標 8 度以上跨度大，建議先漂淺再以 3% 上色。';
+        }
+      }
+
+      const sum = Object.values(parts).reduce((a, b) => a + b, 0) || 1;
+      const effectiveGrams = Math.round(grams * state.rescueScale * 10) / 10;
+      const entries = Object.entries(parts)
+        .filter(([, v]) => v > 0)
+        .map(([code, v]) => ({
+          code,
+          pct: (v / sum) * 100,
+          g: Math.round((v / sum) * effectiveGrams * 10) / 10
+        }))
+        .sort((a, b) => b.g - a.g);
+
+      const essGrams = essMode === 'medical' ? Math.round((effectiveGrams * 2) * 0.1 * 10) / 10 : 0;
+      return { entries, oxPct, path, note, effectiveGrams, essGrams };
+    }
+
+    function updateSwatch(tone, base, target) {
+      const sw = TONE_SWATCHES[tone] || TONE_SWATCHES.mist_brown;
+      const effectiveLvl = Math.min(9, Math.max(5, Math.round((base + target) / 2)));
+      const pick = effectiveLvl <= 5 ? sw.c5 : (effectiveLvl <= 7 ? sw.c7 : sw.c9);
+      document.getElementById('swatch-main').style.background = pick;
+      document.getElementById('swatch-name').textContent = sw.label;
+      document.getElementById('swatch-level').textContent = '目標 ' + target + ' 度';
+      document.getElementById('sw-5').style.background = sw.c5;
+      document.getElementById('sw-7').style.background = sw.c7;
+      document.getElementById('sw-9').style.background = sw.c9;
+    }
+
+    function renderAll() {
+      const tone = document.getElementById('in-tone').value;
+      const cond = document.getElementById('in-condition').value;
+      const route = document.getElementById('in-route').value;
+      const base = parseInt(document.getElementById('in-base').value, 10);
+      const rootBase = parseInt(document.getElementById('in-root-base').value, 10);
+      const endsBase = parseInt(document.getElementById('in-ends-base').value, 10);
+      const target = parseInt(document.getElementById('in-target').value, 10);
+      const white = parseInt(document.getElementById('in-white').value, 10);
+      const grams = parseInt(document.getElementById('in-grams').value, 10);
+      const rootGrams = parseInt(document.getElementById('in-root-grams').value, 10);
+      const endsGrams = parseInt(document.getElementById('in-ends-grams').value, 10);
+      const essMode = document.getElementById('in-essence').value;
+
+      document.getElementById('val-base').textContent = base + '度';
+      document.getElementById('val-root-base').textContent = rootBase + '度';
+      document.getElementById('val-ends-base').textContent = endsBase + '度';
+      document.getElementById('val-target').textContent = target + '度';
+      document.getElementById('val-white').textContent = white + '%';
+      document.getElementById('val-grams').textContent = grams + 'g';
+      document.getElementById('val-dual-grams').textContent = rootGrams + 'g / ' + endsGrams + 'g';
+
+      updateSwatch(tone, state.mode === 'single' ? base : endsBase, target);
+
+      if (state.mode === 'single') {
+        const res = buildRecipe(tone, cond, base, target, white, grams, essMode, state.activePreset, route);
+        const routeLabel = route === 'two_step_9f'
+          ? '9F兩步免漂法（先退至7.5度再上色，通透度高）'
+          : (route === 'bleached' ? '漂後8–10度底上色（3%雙氧）' : '免漂一步直染（3–4度最高拉至6度低調版）');
+        const whiteLabel = white >= 20 ? ('有 ' + white + '% 白髮（已啟用無8T蓋白髮保色）') : '無明顯白髮（0–10%）';
+        const uPig = UNDERLYING_PIGMENT[Math.max(base, target)] || { pig: '紅橙', counter: '藍綠' };
+        document.getElementById('out-situation').textContent = '【適用情況】' + base + '度→' + target + '度（湧出色素：' + uPig.pig + '｜對沖方向：' + uPig.counter + '）· ' + whiteLabel + ' · ' + routeLabel;
+        const b7List = ['b7_amber_tea', 'b7_latte_beige', 'b7_cool_honey', 'b7_smoky_berry', 'b7_linen_ash'];
+        const b8List = ['b8_oat_milktea', 'b8_smoky_denim', 'b8_dusty_rose', 'b8_cold_cedar', 'b8_misty_silver'];
+        const b9List = ['light_milktea', 'glacier_blue', 'optical_white', 'pearl_platinum', 'shell_pink', 'b9_plat_milktea', 'b9_seasalt_blue', 'b9_sheer_sakura', 'b9_lilac_lav', 'b9_mint_plat', 'b9_optical_silver', 'mt_cream_plat'];
+        const bleachOnlyList = [...b7List, ...b8List, ...b9List];
+        const minReq = b7List.includes(tone) ? 7 : (b8List.includes(tone) ? 8 : 9);
+        const warnBox = document.getElementById('out-bleach-warn');
+        if (bleachOnlyList.includes(tone) && (base < minReq || white >= 20)) {
+          warnBox.classList.remove('hidden');
+          warnBox.textContent = '【漂後 ' + minReq + ' 度以上專用色】此配方針對 ' + minReq + ' 度以上底色設計，現有底色（' + base + '度）唔夠淺免漂難以顯色，亦不宜直接加 1H 蓋白髮。請先漂／退淺至 ' + minReq + ' 度以上再用 3% 雙氧上色！';
+        } else {
+          warnBox.classList.add('hidden');
+        }
+        if (bleachOnlyList.includes(tone) && cond === 'porous') {
+          const ox15 = (res.effectiveGrams * 1.5).toFixed(1);
+          document.getElementById('out-ox').textContent = '3% (1:1.5) · ' + ox15 + 'g';
+        }
+
+        const step1El = document.getElementById('out-step1');
+        const step1Title = document.getElementById('out-step1-title');
+        const dropAmt = base - target;
+        if (dropAmt >= 3 && route !== 'two_step_9f' && !state.activePreset && !bleachOnlyList.includes(tone)) {
+          step1El.classList.remove('hidden');
+          step1Title.textContent = '第一步：由淺染深・色素回填打底配方（' + base + '度 → 目標' + target + '度防返綠）';
+          const g = res.effectiveGrams;
+          let p8t = 0.72, p7y = 0.12, p2c = 0.09, p6r = 0.07;
+          if (base >= 9 && target >= 6) { p8t = 0.76; p7y = 0.14; p2c = 0.05; p6r = 0.05; }
+          else if (base <= 8 && target <= 5) { p8t = 0.78; p7y = 0.04; p2c = 0.11; p6r = 0.07; }
+          document.getElementById('out-step1-body').textContent =
+            '8T ' + (g * p8t).toFixed(1) + 'g ＋ 7Y ' + (g * p7y).toFixed(1) + 'g ＋ 2C ' + (g * p2c).toFixed(1) + 'g ＋ 6R ' + (g * p6r).toFixed(1) + 'g ＋ 3%雙氧 ' + g.toFixed(1) + 'g（塗抹停10–15分見均勻暖橙啡後，用毛巾刮走多餘膏體，可直接疊上下列第二步目標色）';
+          document.getElementById('out-situation').textContent = '【適用情況】由淺染深（' + base + '度→' + target + '度，降' + dropAmt + '度）· 兩步色素回填防返綠';
+        } else if (route === 'two_step_9f' && !state.activePreset && !bleachOnlyList.includes(tone)) {
+          if (base <= 5 && target >= 6) {
+            step1El.classList.remove('hidden');
+            step1Title.textContent = '第一步：9F 免漂退淺打底（' + base + '度 → 7–7.5度）';
+            const s1Ox = cond === 'fine' ? '9%' : '12%';
+            const s1Ess = essMode === 'medical' ? (res.effectiveGrams * 2 * 0.1).toFixed(1) + 'g' : '0g';
+            document.getElementById('out-step1-body').textContent =
+              '9F 退色膏 ' + res.effectiveGrams.toFixed(1) + 'g ＋ ' + s1Ox + ' 雙氧 ' + res.effectiveGrams.toFixed(1) + 'g ＋ 活性菁華 ' + s1Ess + '（留根1.5cm先塗中尾20分，補根再停15–20分至7–7.5度，沖水吹乾後再做以下第二步配方）';
+          } else {
+            step1El.classList.add('hidden');
+            document.getElementById('out-situation').textContent = '【適用情況】現有底色已達 ' + base + ' 度（或目標偏深），無須執行第一步 9F 退淺，直接落以下配方即可';
+          }
+        } else {
+          step1El.classList.add('hidden');
+        }
+        document.getElementById('out-ox').textContent = res.oxPct + '% · ' + res.effectiveGrams.toFixed(1) + 'g';
+        document.getElementById('out-path').textContent = res.path;
+        document.getElementById('out-essence').textContent = res.essGrams.toFixed(1) + 'g';
+        document.getElementById('formula-title').textContent =
+          '電子秤直落配方（總膏量 ' + res.effectiveGrams.toFixed(1) + 'g' + (state.rescueScale > 1.001 ? ' · 已救援放大' : '') + '）';
+        document.getElementById('th-grams').textContent = state.cumulative ? '單獨 / 累計(免歸零)' : '單獨克數';
+        document.getElementById('out-note').textContent = (state.rescueInfo ? state.rescueInfo + ' ' : '') + res.note;
+
+        const bar = document.getElementById('split-bar');
+        bar.replaceChildren();
+        res.entries.forEach(item => {
+          const seg = document.createElement('div');
+          seg.className = 'split-seg';
+          seg.style.width = item.pct.toFixed(1) + '%';
+          seg.style.background = TUBES[item.code].color;
+          seg.style.color = '#fff';
+          if (item.pct >= 11) seg.textContent = item.code + ' ' + Math.round(item.pct) + '%';
+          bar.appendChild(seg);
+        });
+
+        const tbody = document.getElementById('formula-body');
+        tbody.replaceChildren();
+        const rescueSel = document.getElementById('rescue-tube');
+        const prevRescue = rescueSel.value;
+        rescueSel.replaceChildren();
+
+        let running = 0;
+        res.entries.forEach(item => {
+          running = Math.round((running + item.g) * 10) / 10;
+          const tr = document.createElement('tr');
+          const td1 = document.createElement('td');
+          const pill = document.createElement('span');
+          pill.className = 'code-pill';
+          pill.style.background = TUBES[item.code].color;
+          pill.textContent = item.code;
+          td1.appendChild(pill);
+
+          const td2 = document.createElement('td');
+          td2.textContent = TUBES[item.code].name;
+
+          const td3 = document.createElement('td');
+          td3.className = 'num';
+          td3.textContent = item.pct.toFixed(0) + '%';
+
+          const td4 = document.createElement('td');
+          td4.className = 'num';
+          if (state.cumulative) {
+            td4.textContent = item.g.toFixed(1) + ' g';
+            const sub = document.createElement('span');
+            sub.className = 'cum-sub';
+            sub.textContent = '累計 ' + running.toFixed(1) + 'g';
+            td4.appendChild(sub);
+          } else {
+            td4.textContent = item.g.toFixed(1) + ' g';
+          }
+          tr.append(td1, td2, td3, td4);
+          tbody.appendChild(tr);
+
+          const opt = document.createElement('option');
+          opt.value = item.code;
+          opt.textContent = item.code + ' (原 ' + (item.g / state.rescueScale).toFixed(1) + 'g)';
+          rescueSel.appendChild(opt);
+        });
+        if (prevRescue && Array.from(rescueSel.options).some(o => o.value === prevRescue)) {
+          rescueSel.value = prevRescue;
+        }
+
+        const swName = (TONE_SWATCHES[tone] || {}).label || tone;
+        window.__currentFormulaObj = {
+          title: swName + ' (' + base + '度→' + target + '度' + (white > 0 ? ' · 白髮' + white + '%' : '') + ')',
+          text: [
+            '【Olga ' + swName + '｜總膏量 ' + res.effectiveGrams.toFixed(1) + 'g】',
+            ...res.entries.map(e => '- ' + e.code + ' ' + TUBES[e.code].name.split('（')[0] + '：' + e.g.toFixed(1) + ' g'),
+            '- 雙氧奶（1:1 ' + res.oxPct + '%）：' + res.effectiveGrams.toFixed(1) + ' g',
+            '- 活性菁華：' + res.essGrams.toFixed(1) + ' g',
+            '備註：' + res.note
+          ].join('\n')
+        };
+      } else {
+        const oldScale = state.rescueScale;
+        state.rescueScale = 1;
+        const resA = buildRecipe(tone, cond, rootBase, target, white, rootGrams, essMode, null, route);
+        const resB = buildRecipe(tone, cond, endsBase, target, 0, endsGrams, essMode, null, route === 'two_step_9f' ? 'bleached' : route);
+        state.rescueScale = oldScale;
+
+        document.getElementById('dual-a-meta').textContent =
+          rootBase + '度→' + target + '度 · ' + resA.oxPct + '% ' + rootGrams + 'g · 菁華 ' + resA.essGrams.toFixed(1) + 'g';
+        document.getElementById('dual-b-meta').textContent =
+          endsBase + '度→' + target + '度 · ' + resB.oxPct + '% ' + endsGrams + 'g · 菁華 ' + resB.essGrams.toFixed(1) + 'g';
+
+        fillMiniTable('dual-a-body', resA.entries);
+        fillMiniTable('dual-b-body', resB.entries);
+        document.getElementById('dual-a-note').textContent = resA.note;
+        document.getElementById('dual-b-note').textContent = resB.note;
+
+        const swName = (TONE_SWATCHES[tone] || {}).label || tone;
+        window.__dualAText = '【A碗 髮根｜' + swName + ' ' + rootGrams + 'g】\n' +
+          resA.entries.map(e => '- ' + e.code + '：' + e.g.toFixed(1) + 'g').join('\n') +
+          '\n- 雙氧 ' + resA.oxPct + '%：' + rootGrams + 'g｜菁華：' + resA.essGrams.toFixed(1) + 'g';
+        window.__dualBText = '【B碗 髮尾｜' + swName + ' ' + endsGrams + 'g】\n' +
+          resB.entries.map(e => '- ' + e.code + '：' + e.g.toFixed(1) + 'g').join('\n') +
+          '\n- 雙氧 ' + resB.oxPct + '%：' + endsGrams + 'g｜菁華：' + resB.essGrams.toFixed(1) + 'g';
+        window.__currentFormulaObj = {
+          title: swName + ' 兩段色 (根' + rootBase + '尾' + endsBase + '→' + target + '度)',
+          text: window.__dualAText + '\n\n' + window.__dualBText
+        };
+      }
+    }
+
+    function fillMiniTable(tbodyId, entries) {
+      const tb = document.getElementById(tbodyId);
+      tb.replaceChildren();
+      entries.forEach(item => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td');
+        const pill = document.createElement('span');
+        pill.className = 'code-pill';
+        pill.style.background = TUBES[item.code].color;
+        pill.textContent = item.code;
+        td1.appendChild(pill);
+        const td2 = document.createElement('td');
+        td2.textContent = TUBES[item.code].name.split('（')[0];
+        const td3 = document.createElement('td');
+        td3.className = 'num';
+        td3.textContent = item.g.toFixed(1) + ' g';
+        tr.append(td1, td2, td3);
+        tb.appendChild(tr);
+      });
+    }
+
+    // FREEFORM LAB ENGINE
+    function populateLabBases() {
+      const lvl = document.getElementById('lab-level').value;
+      const cfg = LAB_CONFIG[lvl];
+      const sel = document.getElementById('lab-base');
+      sel.replaceChildren();
+      cfg.bases.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = b.label;
+        sel.appendChild(opt);
+      });
+      document.getElementById('lab-t1-pct').value = cfg.def;
+      document.getElementById('lab-t2-pct').value = 0;
+      document.getElementById('lab-toner2').value = 'NONE';
+      renderLab();
+    }
+
+    function renderLab() {
+      const lvl = document.getElementById('lab-level').value;
+      const cfg = LAB_CONFIG[lvl];
+      const baseId = document.getElementById('lab-base').value;
+      const baseObj = cfg.bases.find(b => b.id === baseId) || cfg.bases[0];
+      const t1 = document.getElementById('lab-toner1').value;
+      const t2 = document.getElementById('lab-toner2').value;
+      const t1Pct = parseFloat(document.getElementById('lab-t1-pct').value);
+      const t2Pct = t2 === 'NONE' ? 0 : parseFloat(document.getElementById('lab-t2-pct').value);
+      const grams = parseInt(document.getElementById('lab-grams').value, 10);
+
+      document.getElementById('val-lab-t1').textContent = t1Pct.toFixed(1) + ' g';
+      document.getElementById('val-lab-t2').textContent = t2Pct.toFixed(1) + ' g';
+      document.getElementById('val-lab-grams').textContent = grams + 'g';
+
+      const cap = baseObj.capOverride || cfg.cap;
+      const totalToner = t1Pct + t2Pct;
+      const baseRemain = Math.max(50, 100 - totalToner);
+
+      const parts = {};
+      const baseSum = Object.values(baseObj.parts).reduce((a, b) => a + b, 0) || 100;
+      Object.entries(baseObj.parts).forEach(([k, v]) => {
+        addPart(parts, k, (v / baseSum) * baseRemain);
+      });
+      addPart(parts, t1, t1Pct);
+      if (t2 !== 'NONE' && t2Pct > 0) addPart(parts, t2, t2Pct);
+
+      const sum = Object.values(parts).reduce((a, b) => a + b, 0) || 1;
+      const entries = Object.entries(parts)
+        .filter(([, v]) => v > 0)
+        .map(([code, v]) => ({
+          code,
+          pct: (v / sum) * 100,
+          g: Math.round((v / sum) * grams * 10) / 10
+        }))
+        .sort((a, b) => b.g - a.g);
+
+      const essGrams = Math.round((grams * 2) * 0.1 * 10) / 10;
+      document.getElementById('lab-ox').textContent = cfg.ox + ' · ' + grams + 'g';
+      document.getElementById('lab-cap').textContent = cap + 'g / 100g';
+      document.getElementById('lab-ess').textContent = essGrams.toFixed(1) + 'g';
+
+      const bar = document.getElementById('lab-bar');
+      bar.replaceChildren();
+      entries.forEach(item => {
+        const seg = document.createElement('div');
+        seg.className = 'split-seg';
+        seg.style.width = item.pct.toFixed(1) + '%';
+        seg.style.background = TUBES[item.code].color;
+        seg.style.color = '#fff';
+        if (item.pct >= 10) seg.textContent = item.code + ' ' + Math.round(item.pct) + '%';
+        bar.appendChild(seg);
+      });
+
+      const tbody = document.getElementById('lab-body');
+      tbody.replaceChildren();
+      entries.forEach(item => {
+        const tr = document.createElement('tr');
+        const td1 = document.createElement('td');
+        const pill = document.createElement('span');
+        pill.className = 'code-pill';
+        pill.style.background = TUBES[item.code].color;
+        pill.textContent = item.code;
+        td1.appendChild(pill);
+
+        const td2 = document.createElement('td');
+        td2.textContent = (item.code === t1 || item.code === t2) ? '調色色母 · ' + TUBES[item.code].name.split('（')[0] : '官方基底 · ' + TUBES[item.code].name.split('（')[0];
+
+        const td3 = document.createElement('td');
+        td3.className = 'num';
+        td3.textContent = item.pct.toFixed(1) + '%';
+
+        const td4 = document.createElement('td');
+        td4.className = 'num';
+        td4.textContent = item.g.toFixed(1) + ' g';
+
+        tr.append(td1, td2, td3, td4);
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('lab-note').textContent =
+        '自由創色配置：' + baseObj.label + ' ＋ 主色 ' + t1 + ' (' + t1Pct + '%)' +
+        (t2 !== 'NONE' && t2Pct > 0 ? ' ＋ 副色 ' + t2 + ' (' + t2Pct + '%)' : '') +
+        '。建議雙氧：' + cfg.ox + '（1:1）。';
+
+      const warnEl = document.getElementById('lab-warn');
+      if (totalToner > cap) {
+        warnEl.classList.remove('hidden');
+        warnEl.textContent = '注意：總調色比例 (' + totalToner.toFixed(1) + 'g/100g) 高於官方建議上限 (' + cap + 'g/100g)。色彩比例愈高，顯色愈明顯，但整體明度會跟住降低！';
+      } else {
+        warnEl.classList.add('hidden');
+      }
+
+      window.__labCopyText = [
+        '【Olga 自由創色 Lab｜總膏量 ' + grams + 'g】',
+        ...entries.map(e => '- ' + e.code + ' ' + TUBES[e.code].name.split('（')[0] + '：' + e.g.toFixed(1) + ' g'),
+        '- 雙氧奶（1:1 ' + cfg.ox + '）：' + grams.toFixed(1) + ' g',
+        '- 活性菁華（10%）：' + essGrams.toFixed(1) + ' g'
+      ].join('\n');
+    }
+
+    function renderOfficial() {
+      const grid = document.getElementById('official-grid');
+      grid.replaceChildren();
+      OFFICIAL_PRESETS.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'preset-card';
+        const head = document.createElement('div');
+        head.className = 'preset-head';
+        const name = document.createElement('div');
+        name.className = 'preset-name';
+        name.textContent = p.name;
+        const tag = document.createElement('span');
+        tag.className = 'preset-tag';
+        tag.textContent = p.tag;
+        head.append(name, tag);
+
+        const f = document.createElement('div');
+        f.className = 'preset-formula';
+        f.textContent = Object.entries(p.parts).map(([k, v]) => k + ' ' + v + 'g').join(' · ') + ' (雙氧 ' + p.ox + ')';
+
+        const n = document.createElement('div');
+        n.className = 'preset-note';
+        n.textContent = p.note;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-apply';
+        btn.textContent = '套用並換算克數';
+        btn.addEventListener('click', () => {
+          setMode('single');
+          state.activePreset = p;
+          state.rescueScale = 1;
+          state.rescueInfo = '';
+          document.getElementById('in-tone').value = p.tone;
+          if (p.route) document.getElementById('in-route').value = p.route;
+          document.getElementById('in-base').value = p.base;
+          document.getElementById('in-target').value = p.target;
+          document.getElementById('in-white').value = p.white;
+          switchTab('mixer');
+          renderAll();
+          showToast('已套用 ' + p.name);
+        });
+        card.append(head, f, n, btn);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderGuide() {
+      const list = document.getElementById('guide-list');
+      list.replaceChildren();
+      Object.entries(TUBES).forEach(([code, info]) => {
+        const row = document.createElement('div');
+        row.className = 'tube-item';
+        const pill = document.createElement('span');
+        pill.className = 'code-pill';
+        pill.style.background = info.color;
+        pill.textContent = code;
+        const wrap = document.createElement('div');
+        wrap.className = 'tube-desc';
+        const t = document.createElement('div');
+        t.className = 'tube-title';
+        t.textContent = info.name;
+        const r = document.createElement('div');
+        r.textContent = info.role;
+        wrap.append(t, r);
+        row.append(pill, wrap);
+        list.appendChild(row);
+      });
+    }
+
+    const STORAGE_KEY = 'esaki_salon_clients_v1';
+    function loadClients() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+    function saveClients(arr) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function renderClients() {
+      const list = document.getElementById('client-list');
+      const q = (document.getElementById('client-search').value || '').trim().toLowerCase();
+      const items = loadClients().filter(c => !q || c.name.toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || (c.memo || '').toLowerCase().includes(q));
+      list.replaceChildren();
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.style.fontSize = '13px';
+        empty.style.color = 'var(--muted)';
+        empty.textContent = '未有紀錄。喺上面輸入客人名就可以一鍵儲存當前調色配方。';
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(c => {
+        const card = document.createElement('div');
+        card.className = 'client-item';
+        const top = document.createElement('div');
+        top.className = 'preset-head';
+        const left = document.createElement('div');
+        left.innerHTML = '<strong>' + escapeHtml(c.name) + '</strong> <span style="font-size:11px;color:var(--muted);">' + escapeHtml(c.date) + '</span>';
+        const actions = document.createElement('div');
+        actions.style.display = 'flex';
+        actions.style.gap = '6px';
+        const copyB = document.createElement('button');
+        copyB.type = 'button';
+        copyB.className = 'mini-btn';
+        copyB.textContent = '複製';
+        copyB.addEventListener('click', () => copyText(c.text));
+        const delB = document.createElement('button');
+        delB.type = 'button';
+        delB.className = 'btn-danger';
+        delB.textContent = '刪除';
+        delB.addEventListener('click', () => {
+          saveClients(loadClients().filter(x => x.id !== c.id));
+          renderClients();
+          showToast('已刪除紀錄');
+        });
+        actions.append(copyB, delB);
+        top.append(left, actions);
+
+        const body = document.createElement('div');
+        body.style.fontSize = '12px';
+        body.style.color = '#4A433C';
+        body.style.whiteSpace = 'pre-line';
+        body.textContent = c.text + (c.memo ? '\n客人備註：' + c.memo : '');
+        card.append(top, body);
+        list.appendChild(card);
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tabName));
+      if (tabName === 'clients') renderClients();
+    }
+    function setMode(m) {
+      state.mode = m;
+      document.getElementById('mode-single').classList.toggle('active', m === 'single');
+      document.getElementById('mode-dual').classList.toggle('active', m === 'dual');
+      document.getElementById('single-output').classList.toggle('hidden', m !== 'single');
+      document.getElementById('dual-output').classList.toggle('hidden', m !== 'dual');
+      document.getElementById('wrap-single-base').classList.toggle('hidden', m !== 'single');
+      document.getElementById('wrap-single-grams').classList.toggle('hidden', m !== 'single');
+      document.getElementById('wrap-dual-root').classList.toggle('hidden', m !== 'dual');
+      document.getElementById('wrap-dual-ends').classList.toggle('hidden', m !== 'dual');
+      document.getElementById('wrap-dual-grams').classList.toggle('hidden', m !== 'dual');
+      renderAll();
+    }
+
+    function updateTimerUI() {
+      const m = Math.floor(state.timerSec / 60);
+      const s = state.timerSec % 60;
+      const el = document.getElementById('timer-display');
+      el.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      el.classList.toggle('done', state.timerSec === 0);
+      document.getElementById('timer-toggle').textContent = state.timerRunning ? '暫停' : '開始';
+    }
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+      state.timerRunning = false;
+      updateTimerUI();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('mode-single').addEventListener('click', () => setMode('single'));
+    document.getElementById('mode-dual').addEventListener('click', () => setMode('dual'));
+
+    document.querySelectorAll('[data-tset]').forEach(b => {
+      b.addEventListener('click', () => {
+        stopTimer();
+        state.timerSec = parseInt(b.dataset.tset, 10) * 60;
+        updateTimerUI();
+      });
+    });
+    document.getElementById('timer-toggle').addEventListener('click', () => {
+      if (state.timerRunning) {
+        stopTimer();
+      } else {
+        if (state.timerSec <= 0) state.timerSec = 20 * 60;
+        state.timerRunning = true;
+        updateTimerUI();
+        state.timerInterval = setInterval(() => {
+          if (state.timerSec > 0) {
+            state.timerSec -= 1;
+            updateTimerUI();
+          } else {
+            stopTimer();
+            showToast('計時完成！請檢查上色進度');
+          }
+        }, 1000);
+      }
+    });
+    document.getElementById('timer-reset').addEventListener('click', () => {
+      stopTimer();
+      state.timerSec = 20 * 60;
+      updateTimerUI();
+    });
+
+    document.getElementById('btn-cum').addEventListener('click', () => {
+      state.cumulative = !state.cumulative;
+      const b = document.getElementById('btn-cum');
+      b.textContent = '累計模式：' + (state.cumulative ? '開' : '關');
+      b.classList.toggle('active', state.cumulative);
+      renderAll();
+    });
+
+    document.getElementById('btn-rescue-toggle').addEventListener('click', () => {
+      document.getElementById('rescue-panel').classList.toggle('open');
+    });
+
+    document.getElementById('btn-rescue-apply').addEventListener('click', () => {
+      const code = document.getElementById('rescue-tube').value;
+      const actual = parseFloat(document.getElementById('rescue-val').value);
+      if (!code || isNaN(actual) || actual <= 0) {
+        showToast('請輸入有效實倒克數');
+        return;
+      }
+      state.rescueScale = 1;
+      const baseRes = buildRecipe(
+        document.getElementById('in-tone').value,
+        document.getElementById('in-condition').value,
+        parseInt(document.getElementById('in-base').value, 10),
+        parseInt(document.getElementById('in-target').value, 10),
+        parseInt(document.getElementById('in-white').value, 10),
+        parseInt(document.getElementById('in-grams').value, 10),
+        document.getElementById('in-essence').value,
+        state.activePreset,
+        document.getElementById('in-route').value
+      );
+      const found = baseRes.entries.find(e => e.code === code);
+      if (!found || found.g <= 0) return;
+      state.rescueScale = actual / found.g;
+      state.rescueInfo = '【已救援】因 ' + code + ' 實倒 ' + actual + 'g，全碗已等比例調整為 ' + (state.rescueScale * 100).toFixed(0) + '%！';
+      renderAll();
+      showToast('全碗已按 ' + code + ' 實倒量等比修正');
+    });
+
+    document.getElementById('btn-rescue-reset').addEventListener('click', () => {
+      state.rescueScale = 1;
+      state.rescueInfo = '';
+      document.getElementById('rescue-val').value = '';
+      renderAll();
+      showToast('已恢復原定總膏量');
+    });
+
+    document.querySelectorAll('[data-gset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = parseInt(btn.dataset.gset, 10);
+        document.getElementById('in-grams').value = g;
+        document.querySelectorAll('[data-gset]').forEach(x => x.classList.toggle('active', x === btn));
+        state.rescueScale = 1;
+        state.rescueInfo = '';
+        renderAll();
+      });
+    });
+
+    function toggleTweak(key, btnId) {
+      state.activePreset = null;
+      state.tweaks[key] = !state.tweaks[key];
+      document.getElementById(btnId).classList.toggle('active', state.tweaks[key]);
+      renderAll();
+    }
+    document.getElementById('tweak-cool').addEventListener('click', () => toggleTweak('cool', 'tweak-cool'));
+    document.getElementById('tweak-sheer').addEventListener('click', () => toggleTweak('sheer', 'tweak-sheer'));
+    document.getElementById('tweak-antigreen').addEventListener('click', () => toggleTweak('antigreen', 'tweak-antigreen'));
+
+    ['in-tone', 'in-route', 'in-condition', 'in-base', 'in-root-base', 'in-ends-base', 'in-target', 'in-white', 'in-grams', 'in-root-grams', 'in-ends-grams', 'in-essence'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        if (id === 'in-tone') {
+          const tv = el.value;
+          if (tv === 'mt_roasted') {
+            document.getElementById('in-route').value = 'one_step';
+            document.getElementById('in-base').value = 4;
+            document.getElementById('in-target').value = 6;
+          } else if (tv === 'mt_caramel') {
+            document.getElementById('in-route').value = 'two_step_9f';
+            document.getElementById('in-base').value = 4;
+            document.getElementById('in-target').value = 7;
+          } else if (tv === 'mt_smoky') {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 8;
+            document.getElementById('in-target').value = 8;
+          } else if (tv === 'mt_peach_rose') {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 8;
+            document.getElementById('in-target').value = 8;
+          } else if (tv === 'mt_lavender_latte') {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 9;
+            document.getElementById('in-target').value = 8;
+          } else if (tv === 'mt_cream_plat') {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 9;
+            document.getElementById('in-target').value = 9;
+          } else if (tv.startsWith('b7_')) {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 7;
+            document.getElementById('in-target').value = 7;
+          } else if (tv.startsWith('b8_')) {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 8;
+            document.getElementById('in-target').value = 8;
+          } else if (tv.startsWith('b9_')) {
+            document.getElementById('in-route').value = 'bleached';
+            document.getElementById('in-base').value = 9;
+            document.getElementById('in-target').value = 9;
+          }
+        }
+        if (id !== 'in-grams') state.activePreset = null;
+        if (id === 'in-grams') {
+          const g = parseInt(el.value, 10);
+          document.querySelectorAll('[data-gset]').forEach(x => x.classList.toggle('active', parseInt(x.dataset.gset, 10) === g));
+        }
+        state.rescueScale = 1;
+        state.rescueInfo = '';
+        renderAll();
+      });
+    });
+
+    document.getElementById('lab-level').addEventListener('change', populateLabBases);
+    ['lab-base', 'lab-toner1', 'lab-toner2', 'lab-t1-pct', 'lab-t2-pct', 'lab-grams'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', renderLab);
+      el.addEventListener('change', renderLab);
+    });
+    document.getElementById('btn-lab-copy').addEventListener('click', () => copyText(window.__labCopyText || ''));
+
+    document.getElementById('btn-copy').addEventListener('click', () => copyText((window.__currentFormulaObj || {}).text || ''));
+    document.getElementById('btn-copy-a').addEventListener('click', () => copyText(window.__dualAText || ''));
+    document.getElementById('btn-copy-b').addEventListener('click', () => copyText(window.__dualBText || ''));
+
+    document.getElementById('btn-save-client').addEventListener('click', () => {
+      const name = (document.getElementById('client-name').value || '').trim();
+      const memo = (document.getElementById('client-memo').value || '').trim();
+      if (!name) {
+        showToast('請先輸入客人稱呼或電話');
+        return;
+      }
+      const cur = window.__currentFormulaObj || { title: '自訂配方', text: '' };
+      const now = new Date();
+      const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const arr = loadClients();
+      arr.unshift({ id: Date.now(), name, memo, date: dateStr, title: cur.title, text: cur.text });
+      saveClients(arr);
+      document.getElementById('client-name').value = '';
+      document.getElementById('client-memo').value = '';
+      renderClients();
+      showToast('已儲存 ' + name + ' 嘅配方');
+    });
+
+    document.getElementById('client-search').addEventListener('input', renderClients);
+
+    renderOfficial();
+    renderGuide();
+    updateTimerUI();
+    populateLabBases();
+    renderAll();
+  </script>
+</body>
+</html>
